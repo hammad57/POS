@@ -124,6 +124,9 @@ input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,13
 .input-row{display:flex;gap:10px;align-items:center}
 .input-row input{flex:1}
 
+/* ---------- Rename (inline edit, Items list ke andar) ---------- */
+.rename-input{flex:1;min-width:0}
+
 /* ---------- Ledger table ---------- */
 .table-wrap{overflow-x:auto;margin-top:6px}
 table{width:100%;border-collapse:collapse;font-size:14px;min-width:560px}
@@ -408,6 +411,8 @@ async function fb(path, method, body) {
 var IC = {
   edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg>',
   trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
   tag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>'
 };
 
@@ -418,6 +423,7 @@ var UNITS = ['kg', 'gram', 'bag', 'cotton', 'bori', 'litre', 'ml', 'piece', 'doz
 var items = [];    // [{key, name, createdAt}]
 var entries = [];  // [{key, item, unit, qty, rate, total, date, note, createdAt}]
 var editingKey = null;   // jis entry ko edit kar rahe hon
+var renamingKey = null;  // jis item ka naam rename ho raha ho (Items tab mein inline edit)
 var currentSearch = '';  // search mein is waqt kis item ka record dikh raha hai
 var displayedList = [];  // is waqt table mein dikh rahi list (PDF isi ki banti hai)
 var loadedOnce = false;  // pehli dafa data aa gaya ya nahi (skeleton ke liye)
@@ -516,15 +522,82 @@ function renderItems(){
   if (!items.length){ box.innerHTML = '<div class="empty">Abhi koi item save nahi hai.</div>'; return; }
   box.innerHTML = items.map(function(it){
     var n = entries.filter(function(e){ return e.item.toLowerCase() === it.name.toLowerCase(); }).length;
+    // rename mode: isi row ke andar inline edit (naam pehle se bhara ho)
+    if (renamingKey === it.key){
+      return '<div class="item-row">' +
+        '<input class="rename-input" id="renameInput" type="text" value="' + esc(it.name) + '" placeholder="Naya naam likho" autocomplete="off" onkeydown="renameKeydown(event, \'' + it.key + '\')">' +
+        '<div class="rowbtns">' +
+        '<button class="icon-btn plain" aria-label="Save" onclick="confirmRenameItem(\'' + it.key + '\')">' + IC.check + '</button>' +
+        '<button class="icon-btn sm" aria-label="Cancel" onclick="cancelRename()">' + IC.x + '</button>' +
+        '</div></div>';
+    }
     return '<div class="item-row"><div><div class="nm">' + esc(it.name) + '</div>' +
       '<div class="ct">' + n + ' entries</div></div>' +
-      '<button class="icon-btn danger" aria-label="Delete" onclick="deleteItem(\'' + it.key + '\', \'' + esc(it.name) + '\')">' + IC.trash + '</button></div>';
+      '<div class="rowbtns">' +
+      '<button class="icon-btn plain" aria-label="Rename" onclick="startRenameItem(\'' + it.key + '\')">' + IC.edit + '</button>' +
+      '<button class="icon-btn danger" aria-label="Delete" onclick="deleteItem(\'' + it.key + '\', \'' + esc(it.name) + '\')">' + IC.trash + '</button>' +
+      '</div></div>';
   }).join('');
 }
 async function deleteItem(key, name){
   if (!confirm('Item delete karna hai: ' + name + '?\nIs ki purani entries ledger mein rahengi.')) return;
   try { await fb('/items/' + key, 'DELETE'); toast('Item delete ho gaya'); await loadAll(); }
   catch (e) { toast('Delete nahi ho saka: ' + e.message); }
+}
+
+// ---------- ITEM RENAME (Add Name tab mein pencil icon se) ----------
+// Rename inline edit hai: pencil dabao to row ke andar input khul jata hai (naam pehle se bhara ho).
+function startRenameItem(key){
+  renamingKey = key;
+  renderItems();
+  var inp = $('renameInput');
+  if (inp){ inp.focus(); inp.select(); } // naam select ho jaye taake foran type ho sake
+}
+function cancelRename(){
+  renamingKey = null;
+  renderItems();
+}
+function renameKeydown(e, key){
+  if (e.key === 'Enter') confirmRenameItem(key);
+  else if (e.key === 'Escape') cancelRename();
+}
+async function confirmRenameItem(key){
+  var it = items.find(function(i){ return i.key === key; });
+  if (!it){ renamingKey = null; renderItems(); return; }
+  var oldName = it.name;
+  var inp = $('renameInput');
+  var newName = normName(inp ? inp.value : '');
+  if (!newName){ toast('Naam khali nahi ho sakta'); return; } // edit khula rehne do
+  if (newName === oldName){ renamingKey = null; renderItems(); return; } // kuch badla hi nahi
+  // doosra item isi naam se (case-insensitive) pehle se ho to rename mana hai
+  if (items.some(function(i){ return i.key !== key && i.name.toLowerCase() === newName.toLowerCase(); })){
+    toast('Ye naam pehle se maujood hai');
+    return; // edit khula rehne do taake user naam theek kar sake
+  }
+  try {
+    // pehle item ka naam badlo, phir us ki tamam entries (ledger consistent rahe)
+    await fb('/items/' + key, 'PATCH', { name: newName });
+    var all = await fb('/entries') || {};
+    var affected = Object.keys(all).filter(function(k){ return all[k].item === oldName; });
+    var updated = 0, failed = null;
+    for (var i = 0; i < affected.length; i++){
+      try {
+        await fb('/entries/' + affected[i], 'PATCH', { item: newName });
+        updated++;
+      } catch (err) { failed = err; break; } // aage ruk jao, kitni update hui woh batana hai
+    }
+    renamingKey = null;
+    // agar search mein purana naam chal raha tha to naya naam dikhao
+    if (normName($('sQuery').value).toLowerCase() === oldName.toLowerCase()) $('sQuery').value = newName;
+    if (failed){
+      toast('Rename ho gaya: ' + oldName + ' → ' + newName + ', lekin sirf ' + updated + '/' + affected.length + ' entries update hui (' + failed.message + ')');
+    } else {
+      toast('Rename ho gaya: ' + oldName + ' → ' + newName + ', ' + updated + ' entries update hui');
+    }
+    await loadAll(); // items, chips, autocomplete, ledger — sab mein naya naam aa jaye
+  } catch (e) {
+    toast('Rename nahi ho saka: ' + e.message);
+  }
 }
 
 // ---------- Autocomplete (naam likhte hi item show ho) ----------
@@ -857,7 +930,15 @@ function downloadPdf(list, filterLine, fileName){
     doc.text('Page ' + i + ' of ' + pages, 196, 290, { align: 'right' });
   }
   doc.setTextColor(0);
-  doc.save(fileName);
+  // APK (WebView) mein: Android bridge se Downloads/StoreLedger mein save karo.
+  // Normal browser mein: pehle wala anchor download hi rahe.
+  if (window.Android && typeof window.Android.savePdf === 'function') {
+    var dataUri = doc.output('datauristring');
+    var b64 = dataUri.split(',')[1];
+    window.Android.savePdf(b64, fileName);
+  } else {
+    doc.save(fileName);
+  }
   toast('PDF download ho rahi hai');
 }
 function stamp(){ return todayStr(); }
