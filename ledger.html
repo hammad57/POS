@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Store Ledger — Dukaan Khareedari Hisab</title>
+<!-- PDF ke liye jsPDF + autoTable (web app ko Firebase ke liye internet chahiye hi) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#eef5f1;color:#1c2b26;font-size:16px;line-height:1.45}
+.header{background:#00695c;color:#fff;padding:18px 16px 14px;text-align:center}
+.header h1{font-size:24px;letter-spacing:.3px}
+.header p{font-size:13px;opacity:.9;margin-top:2px}
+.container{max-width:760px;margin:0 auto;padding:12px 12px 40px}
+.card{background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.12);padding:14px;margin-bottom:12px}
+h2{font-size:17px;color:#00695c;margin-bottom:10px}
+label{display:block;font-size:13px;font-weight:600;color:#37474f;margin:10px 0 4px}
+input,select{width:100%;font-size:16px;padding:11px 10px;border:1.5px solid #b0bec5;border-radius:8px;background:#fff;color:#1c2b26}
+input:focus,select:focus{outline:none;border-color:#00897b}
+.row{display:flex;gap:10px}
+.row>div{flex:1;min-width:0}
+button{font-size:16px;font-weight:700;padding:12px 16px;border:none;border-radius:9px;cursor:pointer}
+.btn-primary{background:#00897b;color:#fff;width:100%;margin-top:12px}
+.btn-primary:active{background:#00695c}
+.btn-secondary{background:#e0f2f1;color:#00695c}
+.btn-danger{background:#e53935;color:#fff}
+.btn-small{font-size:13px;padding:7px 12px;border-radius:7px}
+.status{font-size:13px;color:#546e7a;text-align:center;margin:2px 0 10px}
+.status.err{color:#c62828}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tab{flex:1;background:#fff;color:#00695c;border:1.5px solid #00897b;border-radius:9px;padding:11px 4px;font-size:15px}
+.tab.active{background:#00897b;color:#fff}
+.ac-wrap{position:relative}
+.sug{position:absolute;left:0;right:0;top:100%;background:#fff;border:1.5px solid #00897b;border-top:none;border-radius:0 0 8px 8px;z-index:20;display:none;max-height:220px;overflow-y:auto;box-shadow:0 4px 10px rgba(0,0,0,.15)}
+.sug div{padding:11px 12px;font-size:16px;cursor:pointer;border-bottom:1px solid #e0f2f1}
+.sug div:last-child{border-bottom:none}
+.sug div:hover{background:#e0f2f1}
+.sug div.add-new{color:#00695c;font-weight:700}
+.total-line{font-size:18px;margin:12px 0 4px}
+.total-line b{color:#00695c}
+.item-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 4px;border-bottom:1px solid #e0f2f1}
+.item-row:last-child{border-bottom:none}
+.item-row .nm{font-weight:700;font-size:16px;color:#004d40}
+.item-row .ct{font-size:13px;color:#546e7a}
+.summary{background:#e0f2f1;border-left:5px solid #00897b}
+.sum-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:15px}
+.sum-grid b{color:#004d40}
+.table-wrap{overflow-x:auto;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:560px}
+th,td{padding:9px 8px;border-bottom:1px solid #e0f2f1;text-align:left;white-space:nowrap}
+th{background:#e0f2f1;color:#004d40;font-size:13px}
+td.num,th.num{text-align:right}
+tfoot td{font-weight:800;color:#00695c;background:#e0f2f1}
+.rowbtns{display:flex;gap:6px}
+.btn-edit{background:#e0f2f1;color:#00695c}
+.btn-del{background:#ffebee;color:#c62828}
+.empty{text-align:center;color:#78909c;padding:26px 10px;font-size:15px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#263238;color:#fff;padding:12px 20px;border-radius:9px;font-size:15px;display:none;z-index:99;max-width:92%;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>Store Ledger</h1>
+  <p>Dukaan Khareedari Hisab — date-wise rate record</p>
+</div>
+<div class="container">
+  <div id="status" class="status">Firebase se connect ho raha hai...</div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" data-tab="items">Items</button>
+    <button class="tab" data-tab="entry">Add Entry</button>
+    <button class="tab" data-tab="search">Search</button>
+    <button class="tab" data-tab="ledger">Ledger</button>
+  </div>
+
+  <!-- ============ ITEMS TAB ============ -->
+  <section id="tab-items" class="tabpage">
+    <div class="card">
+      <h2>Naya Item Save Karo</h2>
+      <label>Item ka Naam</label>
+      <input id="itemName" type="text" placeholder="masalan Sugar, Ghee..." autocomplete="off">
+      <button id="btnAddItem" class="btn-primary">Save Karo</button>
+    </div>
+    <div class="card">
+      <h2>Tamam Items (<span id="itemCount">0</span>)</h2>
+      <div id="itemList"><div class="empty">Abhi koi item save nahi hai.</div></div>
+    </div>
+  </section>
+
+  <!-- ============ ENTRY TAB ============ -->
+  <section id="tab-entry" class="tabpage" style="display:none">
+    <div class="card">
+      <h2 id="formTitle">Nayi Entry Add Karo</h2>
+      <label>Item ka Naam</label>
+      <div class="ac-wrap">
+        <input id="fItem" type="text" placeholder="naam likho — neeche se chun lo" autocomplete="off">
+        <div id="fItemSug" class="sug"></div>
+      </div>
+      <div class="row">
+        <div>
+          <label>Unit</label>
+          <select id="fUnit">
+            <option value="kg">kg</option>
+            <option value="pack">pack</option>
+            <option value="cotton">cotton</option>
+            <option value="bori">bori</option>
+            <option value="litre">litre</option>
+            <option value="piece">piece</option>
+            <option value="other">other...</option>
+          </select>
+        </div>
+        <div id="unitOtherWrap" style="display:none">
+          <label>Unit likho</label>
+          <input id="fUnitOther" type="text" placeholder="masalan darjan" autocomplete="off">
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>Miqdaar (Qty)</label>
+          <input id="fQty" type="number" step="any" min="0" placeholder="0">
+        </div>
+        <div>
+          <label>Rate (Rs) / unit</label>
+          <input id="fRate" type="number" step="any" min="0" placeholder="0">
+        </div>
+      </div>
+      <label>Tareekh</label>
+      <input id="fDate" type="date">
+      <label>Note / Remarks (optional)</label>
+      <input id="fNote" type="text" placeholder="masalan supplier ka naam" autocomplete="off">
+      <div class="total-line">Total: <b id="fTotal">Rs 0</b></div>
+      <button id="btnSave" class="btn-primary">Add Karo</button>
+      <button id="btnCancelEdit" class="btn-primary btn-secondary" style="display:none">Edit Cancel Karo</button>
+    </div>
+  </section>
+
+  <!-- ============ SEARCH TAB ============ -->
+  <section id="tab-search" class="tabpage" style="display:none">
+    <div class="card">
+      <h2>Item Search Karo</h2>
+      <label>Item ka Naam</label>
+      <div class="ac-wrap">
+        <input id="sQuery" type="text" placeholder="naam likho... (masalan Sugar)" autocomplete="off">
+        <div id="sSug" class="sug"></div>
+      </div>
+      <button id="btnSearch" class="btn-primary">Record Dekho</button>
+    </div>
+    <div id="searchHint" class="card empty">Item ka naam likho — us ka poora ledger (date-wise rate history) yahan dikhe ga.</div>
+    <div id="searchResult" style="display:none">
+      <div class="card summary">
+        <h2 id="sumTitle">Summary</h2>
+        <div class="sum-grid">
+          <div>Kul Miqdaar: <b id="sumQty"></b></div>
+          <div>Average Rate: <b id="sumAvg"></b></div>
+          <div>Sab se Kam Rate: <b id="sumMin"></b></div>
+          <div>Sab se Zyada Rate: <b id="sumMax"></b></div>
+          <div>Aakhri Rate: <b id="sumLast"></b></div>
+          <div>Kul Kharch: <b id="sumSpend"></b></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2 id="searchTableTitle">Record</h2>
+        <button id="btnPdfSearch" class="btn-secondary" style="width:100%">PDF Download</button>
+        <div class="table-wrap" id="searchTable"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ LEDGER TAB ============ -->
+  <section id="tab-ledger" class="tabpage" style="display:none">
+    <div class="card">
+      <h2>Poora Ledger — Sab Items</h2>
+      <button id="btnPdfAll" class="btn-secondary" style="width:100%;margin-bottom:8px">PDF Download</button>
+      <div class="table-wrap" id="ledgerTable"></div>
+    </div>
+  </section>
+</div>
+<div id="toast"></div>
+
+<script>
+// ---------- Firebase (REST, no key, no SDK) ----------
+var FB = 'https://earn-platform-76c26-default-rtdb.firebaseio.com/store_ledger';
+// GET / POST / PATCH / DELETE helper
+async function fb(path, method, body) {
+  var res = await fetch(FB + path + '.json', {
+    method: method || 'GET',
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if (!res.ok) throw new Error('Firebase error ' + res.status);
+  return await res.json();
+}
+
+// ---------- State (phone memory mein sirf kaam ke liye; asal data Firebase mein hai) ----------
+var items = [];    // [{key, name, createdAt}]
+var entries = [];  // [{key, item, unit, qty, rate, total, date, note, createdAt}]
+var editingKey = null;   // jis entry ko edit kar rahe hon
+var currentSearch = '';  // search tab mein is waqt kis item ka record dikh raha hai
+
+// ---------- Chhote helpers ----------
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function fmt(n){ return Number(n || 0).toLocaleString('en-US'); }
+function fmtDate(d){ // YYYY-MM-DD -> DD-MM-YYYY
+  if (!d) return '';
+  var p = d.split('-');
+  return p.length === 3 ? p[2] + '-' + p[1] + '-' + p[0] : d;
+}
+function todayStr(){ return new Date().toISOString().slice(0, 10); }
+function toast(msg){
+  var t = $('toast'); t.textContent = msg; t.style.display = 'block';
+  clearTimeout(t._h); t._h = setTimeout(function(){ t.style.display = 'none'; }, 2600);
+}
+function setStatus(msg, isErr){
+  var s = $('status'); s.textContent = msg; s.className = 'status' + (isErr ? ' err' : '');
+}
+function normName(s){ return String(s || '').trim().replace(/\s+/g, ' '); }
+function itemNames(){ return items.map(function(i){ return i.name; }); }
+function findItemKey(name){
+  var low = normName(name).toLowerCase();
+  var f = items.find(function(i){ return i.name.toLowerCase() === low; });
+  return f ? f.key : null;
+}
+
+// ---------- Data load ----------
+async function loadAll(){
+  try {
+    var data = await Promise.all([ fb('/items'), fb('/entries') ]);
+    var it = data[0] || {}, en = data[1] || {};
+    items = Object.keys(it).map(function(k){ return Object.assign({key: k}, it[k]); })
+      .sort(function(a, b){ return String(a.name).localeCompare(String(b.name)); });
+    entries = Object.keys(en).map(function(k){ return Object.assign({key: k}, en[k]); })
+      .sort(function(a, b){ return String(b.date).localeCompare(String(a.date)) || (b.createdAt - a.createdAt); });
+    setStatus('Firebase se connected — ' + items.length + ' items, ' + entries.length + ' entries');
+    renderItems(); renderLedger();
+    if (currentSearch) renderSearch(currentSearch);
+  } catch (e) {
+    setStatus('Firebase se connect nahi ho saka — internet check karo aur page refresh karo.', true);
+  }
+}
+
+// ---------- Tabs ----------
+document.querySelectorAll('.tab').forEach(function(btn){
+  btn.addEventListener('click', function(){ showTab(btn.dataset.tab); });
+});
+function showTab(name){
+  document.querySelectorAll('.tab').forEach(function(b){ b.classList.toggle('active', b.dataset.tab === name); });
+  document.querySelectorAll('.tabpage').forEach(function(p){ p.style.display = (p.id === 'tab-' + name) ? '' : 'none'; });
+  if (name === 'ledger') renderLedger();
+  if (name === 'items') renderItems();
+}
+
+// ---------- ITEMS TAB ----------
+$('btnAddItem').addEventListener('click', async function(){
+  var name = normName($('itemName').value);
+  if (!name){ toast('Pehle item ka naam likho'); return; }
+  if (findItemKey(name)){ toast('Ye item pehle se save hai'); return; }
+  try {
+    await fb('/items', 'POST', { name: name, createdAt: Date.now() });
+    $('itemName').value = '';
+    toast('Item save ho gaya: ' + name);
+    await loadAll();
+  } catch (e) { toast('Save nahi ho saka — internet check karo'); }
+});
+$('itemName').addEventListener('keydown', function(e){ if (e.key === 'Enter') $('btnAddItem').click(); });
+
+function renderItems(){
+  $('itemCount').textContent = items.length;
+  var box = $('itemList');
+  if (!items.length){ box.innerHTML = '<div class="empty">Abhi koi item save nahi hai.</div>'; return; }
+  box.innerHTML = items.map(function(it){
+    var n = entries.filter(function(e){ return e.item.toLowerCase() === it.name.toLowerCase(); }).length;
+    return '<div class="item-row"><div><div class="nm">' + esc(it.name) + '</div>' +
+      '<div class="ct">' + n + ' entries</div></div>' +
+      '<button class="btn-small btn-del" onclick="deleteItem(\'' + it.key + '\', \'' + esc(it.name) + '\')">Delete</button></div>';
+  }).join('');
+}
+async function deleteItem(key, name){
+  if (!confirm('Item delete karna hai: ' + name + '?\nIs ki purani entries ledger mein rahengi.')) return;
+  try { await fb('/items/' + key, 'DELETE'); toast('Item delete ho gaya'); await loadAll(); }
+  catch (e) { toast('Delete nahi ho saka — internet check karo'); }
+}
+
+// ---------- Autocomplete (naam likhte hi item show ho) ----------
+function attachAutocomplete(input, sugBox, onPick){
+  function close(){ sugBox.style.display = 'none'; }
+  input.addEventListener('input', function(){
+    var q = normName(input.value).toLowerCase();
+    if (!q){ close(); return; }
+    var matches = itemNames().filter(function(n){ return n.toLowerCase().indexOf(q) !== -1; });
+    var exact = itemNames().some(function(n){ return n.toLowerCase() === q; });
+    var html = matches.map(function(n){ return '<div data-v="' + esc(n) + '">' + esc(n) + '</div>'; }).join('');
+    if (!exact) html += '<div class="add-new" data-new="1">+ "' + esc(input.value.trim()) + '" ko naya item save karo</div>';
+    if (!html){ close(); return; }
+    sugBox.innerHTML = html; sugBox.style.display = 'block';
+  });
+  input.addEventListener('blur', function(){ setTimeout(close, 180); }); // click ka waqt mil jaye
+  sugBox.addEventListener('mousedown', async function(e){
+    var row = e.target.closest('div'); if (!row) return;
+    if (row.dataset.new){
+      var name = normName(input.value);
+      if (!name) return;
+      try {
+        await fb('/items', 'POST', { name: name, createdAt: Date.now() });
+        await loadAll();
+        input.value = name; toast('Naya item save ho gaya: ' + name);
+        if (onPick) onPick(name);
+      } catch (err) { toast('Item save nahi ho saka'); }
+    } else {
+      input.value = row.dataset.v;
+      if (onPick) onPick(row.dataset.v);
+    }
+    close();
+  });
+}
+attachAutocomplete($('fItem'), $('fItemSug'));
+attachAutocomplete($('sQuery'), $('sSug'), function(name){ renderSearch(name); });
+
+// ---------- ENTRY TAB ----------
+$('fUnit').addEventListener('change', function(){
+  $('unitOtherWrap').style.display = ($('fUnit').value === 'other') ? '' : 'none';
+});
+function calcTotal(){
+  var q = parseFloat($('fQty').value) || 0, r = parseFloat($('fRate').value) || 0;
+  $('fTotal').textContent = 'Rs ' + fmt(q * r);
+}
+$('fQty').addEventListener('input', calcTotal);
+$('fRate').addEventListener('input', calcTotal);
+function getUnit(){
+  if ($('fUnit').value === 'other') return normName($('fUnitOther').value) || 'other';
+  return $('fUnit').value;
+}
+$('btnSave').addEventListener('click', async function(){
+  var item = normName($('fItem').value);
+  var qty = parseFloat($('fQty').value), rate = parseFloat($('fRate').value);
+  var date = $('fDate').value;
+  if (!item){ toast('Item ka naam likho'); return; }
+  if (!(qty > 0)){ toast('Miqdaar likho'); return; }
+  if (!(rate >= 0)){ toast('Rate likho'); return; }
+  if (!date){ toast('Tareekh chuno'); return; }
+  var rec = { item: item, unit: getUnit(), qty: qty, rate: rate, total: qty * rate, date: date, note: normName($('fNote').value), createdAt: Date.now() };
+  try {
+    if (editingKey){
+      await fb('/entries/' + editingKey, 'PATCH', rec);
+      toast('Entry update ho gayi');
+    } else {
+      await fb('/entries', 'POST', rec);
+      // entry ke item ka naam master list mein na ho to usay bhi save kar lo
+      if (!findItemKey(item)) await fb('/items', 'POST', { name: item, createdAt: Date.now() });
+      toast('Entry save ho gayi');
+    }
+    resetForm();
+    await loadAll();
+  } catch (e) { toast('Save nahi ho saka — internet check karo'); }
+});
+$('btnCancelEdit').addEventListener('click', function(){ resetForm(); });
+function resetForm(){
+  editingKey = null;
+  $('formTitle').textContent = 'Nayi Entry Add Karo';
+  $('btnSave').textContent = 'Add Karo';
+  $('btnCancelEdit').style.display = 'none';
+  $('fItem').value = ''; $('fQty').value = ''; $('fRate').value = '';
+  $('fNote').value = ''; $('fDate').value = todayStr(); calcTotal();
+}
+function editEntry(key){
+  var e = entries.find(function(x){ return x.key === key; });
+  if (!e) return;
+  editingKey = key;
+  $('formTitle').textContent = 'Entry Edit Karo — ' + e.item;
+  $('btnSave').textContent = 'Update Karo';
+  $('btnCancelEdit').style.display = '';
+  $('fItem').value = e.item;
+  var std = ['kg','pack','cotton','bori','litre','piece'];
+  if (std.indexOf(e.unit) !== -1){ $('fUnit').value = e.unit; $('unitOtherWrap').style.display = 'none'; }
+  else { $('fUnit').value = 'other'; $('unitOtherWrap').style.display = ''; $('fUnitOther').value = e.unit; }
+  $('fQty').value = e.qty; $('fRate').value = e.rate;
+  $('fDate').value = e.date; $('fNote').value = e.note || '';
+  calcTotal();
+  showTab('entry');
+  window.scrollTo(0, 0);
+}
+async function deleteEntry(key, label){
+  if (!confirm('Ye entry delete karni hai?\n' + label)) return;
+  try { await fb('/entries/' + key, 'DELETE'); toast('Entry delete ho gayi'); await loadAll(); }
+  catch (e) { toast('Delete nahi ho saka — internet check karo'); }
+}
+
+// ---------- Ledger table (shared) ----------
+function tableHtml(list){
+  if (!list.length) return '<div class="empty">Koi record nahi hai.</div>';
+  var totQty = 0, totSpend = 0;
+  var rows = list.map(function(e){
+    totQty += Number(e.qty) || 0; totSpend += Number(e.total) || 0;
+    return '<tr><td>' + fmtDate(e.date) + '</td><td>' + esc(e.item) + '</td><td>' + esc(e.unit) + '</td>' +
+      '<td class="num">' + fmt(e.qty) + '</td><td class="num">' + fmt(e.rate) + '</td><td class="num">' + fmt(e.total) + '</td>' +
+      '<td><div class="rowbtns">' +
+      '<button class="btn-small btn-edit" onclick="editEntry(\'' + e.key + '\')">Edit</button>' +
+      '<button class="btn-small btn-del" onclick="deleteEntry(\'' + e.key + '\', \'' + esc(e.item + ' — ' + e.date) + '\')">Delete</button>' +
+      '</div></td></tr>';
+  }).join('');
+  return '<table><thead><tr><th>Date</th><th>Item</th><th>Unit</th><th class="num">Qty</th><th class="num">Rate (Rs)</th><th class="num">Total (Rs)</th><th></th></tr></thead>' +
+    '<tbody>' + rows + '</tbody>' +
+    '<tfoot><tr><td colspan="3">Total</td><td class="num">' + fmt(totQty) + '</td><td></td><td class="num">' + fmt(totSpend) + '</td><td></td></tr></tfoot></table>';
+}
+
+// ---------- SEARCH TAB ----------
+$('btnSearch').addEventListener('click', function(){ renderSearch(normName($('sQuery').value)); });
+$('sQuery').addEventListener('keydown', function(e){ if (e.key === 'Enter') renderSearch(normName($('sQuery').value)); });
+function renderSearch(name){
+  currentSearch = name;
+  var box = $('searchResult'), hint = $('searchHint');
+  if (!name){ box.style.display = 'none'; hint.style.display = ''; return; }
+  var list = entries.filter(function(e){ return e.item.toLowerCase() === name.toLowerCase(); });
+  if (!list.length){
+    box.style.display = 'none'; hint.style.display = '';
+    hint.textContent = '"' + name + '" ka koi record nahi mila — pehle Add Entry se entry add karo.';
+    return;
+  }
+  hint.style.display = 'none'; box.style.display = '';
+  var qty = 0, spend = 0, rates = [];
+  list.forEach(function(e){ qty += Number(e.qty) || 0; spend += Number(e.total) || 0; rates.push(Number(e.rate) || 0); });
+  var units = [...new Set(list.map(function(e){ return e.unit; }))];
+  $('sumTitle').textContent = 'Summary — ' + name;
+  $('sumQty').textContent = fmt(qty) + ' ' + units.join(', ');
+  $('sumAvg').textContent = 'Rs ' + fmt(qty ? spend / qty : 0) + (units.length > 1 ? ' (mukhtalif units)' : '');
+  $('sumMin').textContent = 'Rs ' + fmt(Math.min.apply(null, rates));
+  $('sumMax').textContent = 'Rs ' + fmt(Math.max.apply(null, rates));
+  $('sumLast').textContent = 'Rs ' + fmt(list[0].rate) + ' (' + fmtDate(list[0].date) + ')';
+  $('sumSpend').textContent = 'Rs ' + fmt(spend);
+  $('searchTableTitle').textContent = 'Record — ' + name + ' (' + list.length + ' entries)';
+  $('searchTable').innerHTML = tableHtml(list);
+}
+
+// ---------- LEDGER TAB ----------
+function renderLedger(){
+  $('ledgerTable').innerHTML = tableHtml(entries);
+}
+
+// ---------- PDF ----------
+function downloadPdf(list, title, fileName){
+  if (!list.length){ toast('PDF ke liye koi record nahi hai'); return; }
+  var doc = new window.jspdf.jsPDF();
+  doc.setFontSize(16); doc.text('Store Ledger', 14, 14);
+  doc.setFontSize(11); doc.text(title, 14, 21);
+  doc.setFontSize(10); doc.text('Generated: ' + new Date().toLocaleString('en-GB'), 14, 27);
+  var totQty = 0, totSpend = 0;
+  var body = list.map(function(e){
+    totQty += Number(e.qty) || 0; totSpend += Number(e.total) || 0;
+    return [fmtDate(e.date), e.item, e.unit, fmt(e.qty), fmt(e.rate), fmt(e.total)];
+  });
+  doc.autoTable({
+    startY: 32,
+    head: [['Date', 'Item', 'Unit', 'Qty', 'Rate (Rs)', 'Total (Rs)']],
+    body: body,
+    foot: [['', '', 'Total', fmt(totQty), '', fmt(totSpend)]],
+    styles: { fontSize: 10 },
+    headStyles: { fillColor: [0, 105, 92] },
+    footStyles: { fillColor: [224, 242, 241], textColor: [0, 77, 64], fontStyle: 'bold' }
+  });
+  doc.save(fileName);
+  toast('PDF download ho rahi hai');
+}
+function stamp(){ return todayStr(); }
+$('btnPdfSearch').addEventListener('click', function(){
+  var list = entries.filter(function(e){ return e.item.toLowerCase() === currentSearch.toLowerCase(); });
+  downloadPdf(list, currentSearch, 'Store-Ledger-' + currentSearch.replace(/[^A-Za-z0-9]+/g, '-') + '-' + stamp() + '.pdf');
+});
+$('btnPdfAll').addEventListener('click', function(){
+  downloadPdf(entries, 'Poora Ledger — Sab Items', 'Store-Ledger-' + stamp() + '.pdf');
+});
+
+// ---------- Start ----------
+$('fDate').value = todayStr();
+loadAll();
+</script>
+</body>
+</html>
