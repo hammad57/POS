@@ -189,7 +189,11 @@ async function fb(path, method, body) {
     method: method || 'GET',
     body: body ? JSON.stringify(body) : undefined
   });
-  if (!res.ok) throw new Error('Firebase error ' + res.status);
+  if (!res.ok) {
+    var errBody = {};
+    try { errBody = await res.json(); } catch (e) {}
+    throw new Error(errBody.error || ('HTTP ' + res.status));
+  }
   return await res.json();
 }
 
@@ -262,7 +266,7 @@ $('btnAddItem').addEventListener('click', async function(){
     $('itemName').value = '';
     toast('Item save ho gaya: ' + name);
     await loadAll();
-  } catch (e) { toast('Save nahi ho saka — internet check karo'); }
+  } catch (e) { toast('Save nahi ho saka: ' + e.message); }
 });
 $('itemName').addEventListener('keydown', function(e){ if (e.key === 'Enter') $('btnAddItem').click(); });
 
@@ -280,7 +284,7 @@ function renderItems(){
 async function deleteItem(key, name){
   if (!confirm('Item delete karna hai: ' + name + '?\nIs ki purani entries ledger mein rahengi.')) return;
   try { await fb('/items/' + key, 'DELETE'); toast('Item delete ho gaya'); await loadAll(); }
-  catch (e) { toast('Delete nahi ho saka — internet check karo'); }
+  catch (e) { toast('Delete nahi ho saka: ' + e.message); }
 }
 
 // ---------- Autocomplete (naam likhte hi item show ho) ----------
@@ -307,7 +311,7 @@ function attachAutocomplete(input, sugBox, onPick){
         await loadAll();
         input.value = name; toast('Naya item save ho gaya: ' + name);
         if (onPick) onPick(name);
-      } catch (err) { toast('Item save nahi ho saka'); }
+      } catch (err) { toast('Item save nahi ho saka: ' + err.message); }
     } else {
       input.value = row.dataset.v;
       if (onPick) onPick(row.dataset.v);
@@ -353,7 +357,7 @@ $('btnSave').addEventListener('click', async function(){
     }
     resetForm();
     await loadAll();
-  } catch (e) { toast('Save nahi ho saka — internet check karo'); }
+  } catch (e) { toast('Save nahi ho saka: ' + e.message); }
 });
 $('btnCancelEdit').addEventListener('click', function(){ resetForm(); });
 function resetForm(){
@@ -384,7 +388,7 @@ function editEntry(key){
 async function deleteEntry(key, label){
   if (!confirm('Ye entry delete karni hai?\n' + label)) return;
   try { await fb('/entries/' + key, 'DELETE'); toast('Entry delete ho gayi'); await loadAll(); }
-  catch (e) { toast('Delete nahi ho saka — internet check karo'); }
+  catch (e) { toast('Delete nahi ho saka: ' + e.message); }
 }
 
 // ---------- Ledger table (shared) ----------
