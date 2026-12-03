@@ -2,182 +2,346 @@
 <html lang="ur">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Store Ledger — Dukaan Khareedari Hisab</title>
 <!-- PDF ke liye jsPDF + autoTable (web app ko Firebase ke liye internet chahiye hi) -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <style>
+/* ---------- Base ---------- */
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#eef5f1;color:#1c2b26;font-size:16px;line-height:1.45}
-.header{background:#00695c;color:#fff;padding:18px 16px 14px;text-align:center}
-.header h1{font-size:24px;letter-spacing:.3px}
-.header p{font-size:13px;opacity:.9;margin-top:2px}
-.container{max-width:760px;margin:0 auto;padding:12px 12px 40px}
-.card{background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.12);padding:14px;margin-bottom:12px}
-h2{font-size:17px;color:#00695c;margin-bottom:10px}
+:root{
+  --teal:#00897b; --teal-dark:#00695c; --teal-darker:#004d40;
+  --bg:#eef5f1; --card:#fff; --ink:#1c2b26; --muted:#546e7a; --line:#e0f2f1;
+  --danger:#c62828; --danger-bg:#ffebee;
+  --shadow:0 2px 10px rgba(0,0,0,.10); --shadow-lg:0 10px 30px rgba(0,0,0,.22);
+  --nav-h:64px;
+}
+html{scroll-behavior:smooth}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.45}
+button{font-family:inherit;border:none;background:none;cursor:pointer;color:inherit}
+button:active{transform:scale(.93)}
+button{transition:transform .12s ease, background .18s ease, color .18s ease, box-shadow .18s ease}
+input{font-family:inherit}
+
+/* ---------- Animations ---------- */
+@keyframes pageIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes cardIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+@keyframes popIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+
+/* ---------- Header (sticky) ---------- */
+.app-header{
+  position:sticky;top:0;z-index:40;
+  background:linear-gradient(135deg,var(--teal-dark),var(--teal));
+  color:#fff;padding:14px 16px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  box-shadow:0 2px 12px rgba(0,0,0,.18);
+}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.brand .logo{
+  width:42px;height:42px;flex:0 0 42px;border-radius:12px;
+  background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;
+}
+.brand .logo svg{width:26px;height:26px;stroke:#fff}
+.brand h1{font-size:21px;letter-spacing:.3px;line-height:1.15}
+.brand p{font-size:12px;opacity:.88}
+
+/* ---------- Icon buttons (har button sirf icon, koi text nahi) ---------- */
+.icon-btn{
+  width:42px;height:42px;flex:0 0 42px;border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;
+  color:#fff;background:rgba(255,255,255,.16);
+}
+.icon-btn svg{width:22px;height:22px}
+.icon-btn.on-light{background:var(--line);color:var(--teal-dark)}
+.icon-btn.on-light:active{background:#b2dfdb}
+.icon-btn.big{width:50px;height:50px;flex-basis:50px;border-radius:14px;background:var(--teal);color:#fff;box-shadow:var(--shadow)}
+.icon-btn.big svg{width:26px;height:26px}
+.icon-btn.sm{width:34px;height:34px;flex-basis:34px;background:transparent;color:var(--muted)}
+.icon-btn.sm svg{width:19px;height:19px}
+.icon-btn.danger{background:var(--danger-bg);color:var(--danger)}
+.icon-btn.plain{background:var(--line);color:var(--teal-dark)}
+
+/* ---------- Layout ---------- */
+.container{max-width:760px;margin:0 auto;padding:12px 12px calc(var(--nav-h) + 46px)}
+.status{font-size:13px;color:var(--muted);text-align:center;margin:2px 0 10px;min-height:18px}
+.status.err{color:var(--danger)}
+.page{display:none}
+.page.active{display:block;animation:pageIn .28s ease both}
+.card{
+  background:var(--card);border-radius:16px;box-shadow:var(--shadow);
+  padding:16px;margin-bottom:12px;animation:cardIn .3s ease both;
+}
+.page.active .card:nth-child(2){animation-delay:.05s}
+.page.active .card:nth-child(3){animation-delay:.1s}
+.card h2{font-size:17px;color:var(--teal-dark);margin-bottom:10px}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.card-head h2{margin-bottom:0}
 label{display:block;font-size:13px;font-weight:600;color:#37474f;margin:10px 0 4px}
-input,select{width:100%;font-size:16px;padding:11px 10px;border:1.5px solid #b0bec5;border-radius:8px;background:#fff;color:#1c2b26}
-input:focus,select:focus{outline:none;border-color:#00897b}
+input{
+  width:100%;font-size:16px;padding:12px 12px;border:1.5px solid #b0bec5;border-radius:10px;
+  background:#fff;color:var(--ink);transition:border-color .15s ease, box-shadow .15s ease;
+}
+input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,137,123,.15)}
 .row{display:flex;gap:10px}
 .row>div{flex:1;min-width:0}
-button{font-size:16px;font-weight:700;padding:12px 16px;border:none;border-radius:9px;cursor:pointer}
-.btn-primary{background:#00897b;color:#fff;width:100%;margin-top:12px}
-.btn-primary:active{background:#00695c}
-.btn-secondary{background:#e0f2f1;color:#00695c}
-.btn-danger{background:#e53935;color:#fff}
-.btn-small{font-size:13px;padding:7px 12px;border-radius:7px}
-.status{font-size:13px;color:#546e7a;text-align:center;margin:2px 0 10px}
-.status.err{color:#c62828}
-.tabs{display:flex;gap:6px;margin-bottom:12px}
-.tab{flex:1;background:#fff;color:#00695c;border:1.5px solid #00897b;border-radius:9px;padding:11px 4px;font-size:15px}
-.tab.active{background:#00897b;color:#fff}
+
+/* ---------- Search box ---------- */
+.search-box{display:flex;align-items:center;gap:8px;border:1.5px solid #b0bec5;border-radius:12px;padding:2px 6px 2px 12px;background:#fff;transition:border-color .15s ease, box-shadow .15s ease}
+.search-box:focus-within{border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,137,123,.15)}
+.search-box .s-ic{color:var(--teal-dark);display:flex;flex:0 0 auto}
+.search-box .s-ic svg{width:22px;height:22px}
+.search-box input{border:none;padding:12px 0;box-shadow:none!important}
+.search-box input:focus{box-shadow:none}
+
+/* ---------- Suggestions dropdown (autocomplete + unit combobox) ---------- */
 .ac-wrap{position:relative}
-.sug{position:absolute;left:0;right:0;top:100%;background:#fff;border:1.5px solid #00897b;border-top:none;border-radius:0 0 8px 8px;z-index:20;display:none;max-height:220px;overflow-y:auto;box-shadow:0 4px 10px rgba(0,0,0,.15)}
-.sug div{padding:11px 12px;font-size:16px;cursor:pointer;border-bottom:1px solid #e0f2f1}
+.sug{
+  position:absolute;left:0;right:0;top:calc(100% + 4px);background:#fff;
+  border:1px solid #cfd8dc;border-radius:12px;z-index:30;display:none;
+  max-height:230px;overflow-y:auto;box-shadow:var(--shadow-lg);
+  animation:popIn .16s ease both;
+}
+.sug div{padding:12px 14px;font-size:16px;cursor:pointer;border-bottom:1px solid #f0f4f4;display:flex;align-items:center;gap:8px}
 .sug div:last-child{border-bottom:none}
-.sug div:hover{background:#e0f2f1}
-.sug div.add-new{color:#00695c;font-weight:700}
-.total-line{font-size:18px;margin:12px 0 4px}
-.total-line b{color:#00695c}
-.item-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 4px;border-bottom:1px solid #e0f2f1}
+.sug div:hover,.sug div:active{background:var(--line)}
+.sug div.add-new{color:var(--teal-dark);font-weight:700}
+.sug div .u-ic{color:var(--teal);display:flex}
+.sug div .u-ic svg{width:17px;height:17px}
+
+/* ---------- Summary ---------- */
+.summary{background:#e0f2f1;border-left:5px solid var(--teal)}
+.sum-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;font-size:15px}
+.sum-grid b{color:var(--teal-darker)}
+
+/* ---------- Items list ---------- */
+.item-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 2px;border-bottom:1px solid var(--line);animation:cardIn .25s ease both}
 .item-row:last-child{border-bottom:none}
-.item-row .nm{font-weight:700;font-size:16px;color:#004d40}
-.item-row .ct{font-size:13px;color:#546e7a}
-.summary{background:#e0f2f1;border-left:5px solid #00897b}
-.sum-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:15px}
-.sum-grid b{color:#004d40}
-.table-wrap{overflow-x:auto;margin-top:8px}
+.item-row .nm{font-weight:700;font-size:16px;color:var(--teal-darker)}
+.item-row .ct{font-size:13px;color:var(--muted)}
+.input-row{display:flex;gap:10px;align-items:center}
+.input-row input{flex:1}
+
+/* ---------- Ledger table ---------- */
+.table-wrap{overflow-x:auto;margin-top:6px}
 table{width:100%;border-collapse:collapse;font-size:14px;min-width:560px}
-th,td{padding:9px 8px;border-bottom:1px solid #e0f2f1;text-align:left;white-space:nowrap}
-th{background:#e0f2f1;color:#004d40;font-size:13px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{background:var(--line);color:var(--teal-darker);font-size:13px}
 td.num,th.num{text-align:right}
-tfoot td{font-weight:800;color:#00695c;background:#e0f2f1}
+tfoot td{font-weight:800;color:var(--teal-dark);background:var(--line)}
 .rowbtns{display:flex;gap:6px}
-.btn-edit{background:#e0f2f1;color:#00695c}
-.btn-del{background:#ffebee;color:#c62828}
-.empty{text-align:center;color:#78909c;padding:26px 10px;font-size:15px}
-#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#263238;color:#fff;padding:12px 20px;border-radius:9px;font-size:15px;display:none;z-index:99;max-width:92%;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+.rowbtns .icon-btn{width:34px;height:34px;flex-basis:34px}
+.rowbtns .icon-btn svg{width:18px;height:18px}
+.empty{text-align:center;color:#78909c;padding:28px 10px;font-size:15px}
+
+/* ---------- Skeleton shimmer (loading) ---------- */
+.sk{border-radius:8px;background:linear-gradient(90deg,#eceff1 25%,#f7f7f7 50%,#eceff1 75%);background-size:200% 100%;animation:shimmer 1.2s infinite linear}
+.sk-row{height:44px;margin:8px 0}
+.sk-row.short{height:20px;width:55%}
+
+/* ---------- Bottom nav (3 positions, icon only) ---------- */
+.bottom-nav{
+  position:fixed;left:0;right:0;bottom:0;z-index:45;
+  height:calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+  padding-bottom:env(safe-area-inset-bottom, 0px);
+  background:#fff;box-shadow:0 -2px 14px rgba(0,0,0,.12);
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+}
+.nav-btn{
+  height:100%;display:flex;align-items:center;justify-content:center;position:relative;
+  color:#90a4ae;
+}
+.nav-btn svg{width:27px;height:27px}
+.nav-btn.active{color:var(--teal)}
+.nav-btn.active::after{
+  content:"";position:absolute;bottom:10px;left:50%;transform:translateX(-50%);
+  width:6px;height:6px;border-radius:50%;background:var(--teal);
+}
+.fab{
+  width:58px;height:58px;border-radius:50%;margin-top:-24px;
+  background:linear-gradient(135deg,var(--teal),var(--teal-dark));color:#fff;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 8px 18px rgba(0,105,92,.45);
+}
+.fab svg{width:30px;height:30px}
+.fab:active{transform:scale(.9)}
+
+/* ---------- Entry bottom sheet ---------- */
+.sheet-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;
+  opacity:0;pointer-events:none;transition:opacity .28s ease;
+}
+.sheet-overlay.open{opacity:1;pointer-events:auto}
+.sheet{
+  position:fixed;left:0;right:0;bottom:0;z-index:51;
+  background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.25);
+  transform:translateY(105%);transition:transform .34s cubic-bezier(.32,.72,.35,1);
+  max-width:760px;margin:0 auto;
+  padding-bottom:calc(14px + env(safe-area-inset-bottom, 0px));
+}
+.sheet.open{transform:translateY(0)}
+.sheet-handle{width:44px;height:5px;border-radius:3px;background:#cfd8dc;margin:10px auto 2px}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 16px 2px}
+.sheet-head h2{font-size:18px;color:var(--teal-dark)}
+.sheet-body{max-height:76vh;overflow-y:auto;padding:4px 16px 6px}
+.total-line{font-size:18px;margin:14px 0 10px}
+.total-line b{color:var(--teal-dark)}
+.btn-save{
+  width:100%;padding:13px;border-radius:14px;background:var(--teal);color:#fff;
+  display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow);
+}
+.btn-save svg{width:26px;height:26px}
+.btn-save:active{background:var(--teal-dark)}
+
+/* ---------- Toast (animated) ---------- */
+#toast{
+  position:fixed;left:50%;bottom:calc(var(--nav-h) + 22px);transform:translateX(-50%);
+  background:#263238;color:#fff;padding:12px 20px;border-radius:12px;font-size:15px;
+  display:none;z-index:99;max-width:92%;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.35);
+}
+#toast.show{display:block;animation:toastIn .25s ease both}
 </style>
 </head>
 <body>
-<div class="header">
-  <h1>Store Ledger</h1>
-  <p>Dukaan Khareedari Hisab — date-wise rate record</p>
-</div>
+
+<!-- Sticky header -->
+<header class="app-header">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+    </div>
+    <div>
+      <h1>Store Ledger</h1>
+      <p>Dukaan Khareedari Hisab — date-wise rate record</p>
+    </div>
+  </div>
+  <button class="icon-btn" id="btnRefresh" aria-label="Refresh">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+  </button>
+</header>
+
 <div class="container">
   <div id="status" class="status">Firebase se connect ho raha hai...</div>
 
-  <!-- Tabs -->
-  <div class="tabs">
-    <button class="tab active" data-tab="items">Items</button>
-    <button class="tab" data-tab="entry">Add Entry</button>
-    <button class="tab" data-tab="search">Search</button>
-    <button class="tab" data-tab="ledger">Ledger</button>
-  </div>
-
-  <!-- ============ ITEMS TAB ============ -->
-  <section id="tab-items" class="tabpage">
+  <!-- ============ PAGE 1: SEARCH (default) ============ -->
+  <section id="page-search" class="page active">
     <div class="card">
-      <h2>Naya Item Save Karo</h2>
-      <label>Item ka Naam</label>
-      <input id="itemName" type="text" placeholder="masalan Sugar, Ghee..." autocomplete="off">
-      <button id="btnAddItem" class="btn-primary">Save Karo</button>
-    </div>
-    <div class="card">
-      <h2>Tamam Items (<span id="itemCount">0</span>)</h2>
-      <div id="itemList"><div class="empty">Abhi koi item save nahi hai.</div></div>
-    </div>
-  </section>
-
-  <!-- ============ ENTRY TAB ============ -->
-  <section id="tab-entry" class="tabpage" style="display:none">
-    <div class="card">
-      <h2 id="formTitle">Nayi Entry Add Karo</h2>
-      <label>Item ka Naam</label>
       <div class="ac-wrap">
-        <input id="fItem" type="text" placeholder="naam likho — neeche se chun lo" autocomplete="off">
-        <div id="fItemSug" class="sug"></div>
-      </div>
-      <div class="row">
-        <div>
-          <label>Unit</label>
-          <select id="fUnit">
-            <option value="kg">kg</option>
-            <option value="pack">pack</option>
-            <option value="cotton">cotton</option>
-            <option value="bori">bori</option>
-            <option value="litre">litre</option>
-            <option value="piece">piece</option>
-            <option value="other">other...</option>
-          </select>
+        <div class="search-box">
+          <span class="s-ic">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+          </span>
+          <input id="sQuery" type="text" placeholder="Item search karo... (masalan Sugar)" autocomplete="off">
+          <button class="icon-btn sm" id="btnClearSearch" aria-label="Clear" style="display:none">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
         </div>
-        <div id="unitOtherWrap" style="display:none">
-          <label>Unit likho</label>
-          <input id="fUnitOther" type="text" placeholder="masalan darjan" autocomplete="off">
-        </div>
-      </div>
-      <div class="row">
-        <div>
-          <label>Miqdaar (Qty)</label>
-          <input id="fQty" type="number" step="any" min="0" placeholder="0">
-        </div>
-        <div>
-          <label>Rate (Rs) / unit</label>
-          <input id="fRate" type="number" step="any" min="0" placeholder="0">
-        </div>
-      </div>
-      <label>Tareekh</label>
-      <input id="fDate" type="date">
-      <label>Note / Remarks (optional)</label>
-      <input id="fNote" type="text" placeholder="masalan supplier ka naam" autocomplete="off">
-      <div class="total-line">Total: <b id="fTotal">Rs 0</b></div>
-      <button id="btnSave" class="btn-primary">Add Karo</button>
-      <button id="btnCancelEdit" class="btn-primary btn-secondary" style="display:none">Edit Cancel Karo</button>
-    </div>
-  </section>
-
-  <!-- ============ SEARCH TAB ============ -->
-  <section id="tab-search" class="tabpage" style="display:none">
-    <div class="card">
-      <h2>Item Search Karo</h2>
-      <label>Item ka Naam</label>
-      <div class="ac-wrap">
-        <input id="sQuery" type="text" placeholder="naam likho... (masalan Sugar)" autocomplete="off">
         <div id="sSug" class="sug"></div>
       </div>
-      <button id="btnSearch" class="btn-primary">Record Dekho</button>
     </div>
-    <div id="searchHint" class="card empty">Item ka naam likho — us ka poora ledger (date-wise rate history) yahan dikhe ga.</div>
-    <div id="searchResult" style="display:none">
-      <div class="card summary">
-        <h2 id="sumTitle">Summary</h2>
-        <div class="sum-grid">
-          <div>Kul Miqdaar: <b id="sumQty"></b></div>
-          <div>Average Rate: <b id="sumAvg"></b></div>
-          <div>Sab se Kam Rate: <b id="sumMin"></b></div>
-          <div>Sab se Zyada Rate: <b id="sumMax"></b></div>
-          <div>Aakhri Rate: <b id="sumLast"></b></div>
-          <div>Kul Kharch: <b id="sumSpend"></b></div>
-        </div>
-      </div>
-      <div class="card">
-        <h2 id="searchTableTitle">Record</h2>
-        <button id="btnPdfSearch" class="btn-secondary" style="width:100%">PDF Download</button>
-        <div class="table-wrap" id="searchTable"></div>
-      </div>
-    </div>
-  </section>
 
-  <!-- ============ LEDGER TAB ============ -->
-  <section id="tab-ledger" class="tabpage" style="display:none">
+    <div id="summaryCard" class="card summary" style="display:none">
+      <h2 id="sumTitle">Summary</h2>
+      <div class="sum-grid">
+        <div>Kul Miqdaar: <b id="sumQty"></b></div>
+        <div>Average Rate: <b id="sumAvg"></b></div>
+        <div>Sab se Kam Rate: <b id="sumMin"></b></div>
+        <div>Sab se Zyada Rate: <b id="sumMax"></b></div>
+        <div>Aakhri Rate: <b id="sumLast"></b></div>
+        <div>Kul Kharch: <b id="sumSpend"></b></div>
+      </div>
+    </div>
+
     <div class="card">
-      <h2>Poora Ledger — Sab Items</h2>
-      <button id="btnPdfAll" class="btn-secondary" style="width:100%;margin-bottom:8px">PDF Download</button>
+      <div class="card-head">
+        <h2 id="ledgerTitle">Ledger</h2>
+        <button class="icon-btn on-light" id="btnPdf" aria-label="PDF Download">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </button>
+      </div>
       <div class="table-wrap" id="ledgerTable"></div>
     </div>
   </section>
+
+  <!-- ============ PAGE 3: ADD NAME (Items) ============ -->
+  <section id="page-items" class="page">
+    <div class="card">
+      <h2>Naya Item Save Karo</h2>
+      <div class="input-row">
+        <input id="itemName" type="text" placeholder="masalan Sugar, Ghee..." autocomplete="off">
+        <button class="icon-btn big" id="btnAddItem" aria-label="Save">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Tamam Items (<span id="itemCount">0</span>)</h2>
+      <div id="itemList"></div>
+    </div>
+  </section>
 </div>
+
+<!-- ============ Bottom nav: 1 Search | + FAB | 3 Add Name ============ -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-page="search" aria-label="Search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+  </button>
+  <button class="fab" id="btnFab" aria-label="Add Entry">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+  </button>
+  <button class="nav-btn" data-page="items" aria-label="Add Name">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+  </button>
+</nav>
+
+<!-- ============ Entry bottom sheet ============ -->
+<div class="sheet-overlay" id="sheetOverlay"></div>
+<div class="sheet" id="entrySheet" role="dialog" aria-modal="true">
+  <div class="sheet-handle"></div>
+  <div class="sheet-head">
+    <h2 id="formTitle">Nayi Entry Add Karo</h2>
+    <button class="icon-btn on-light" id="btnCloseSheet" aria-label="Close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+  <div class="sheet-body">
+    <label>Item ka Naam</label>
+    <div class="ac-wrap">
+      <input id="fItem" type="text" placeholder="naam likho — neeche se chun lo" autocomplete="off">
+      <div id="fItemSug" class="sug"></div>
+    </div>
+    <div class="row">
+      <div>
+        <label>Unit</label>
+        <div class="ac-wrap">
+          <input id="fUnit" type="text" placeholder="unit likho ya chuno (kg...)" autocomplete="off">
+          <div id="fUnitSug" class="sug"></div>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>Miqdaar (Qty)</label>
+        <input id="fQty" type="number" step="any" min="0" placeholder="0">
+      </div>
+      <div>
+        <label>Rate (Rs) / unit</label>
+        <input id="fRate" type="number" step="any" min="0" placeholder="0">
+      </div>
+    </div>
+    <label>Tareekh</label>
+    <input id="fDate" type="date">
+    <label>Note / Remarks (optional)</label>
+    <input id="fNote" type="text" placeholder="masalan supplier ka naam" autocomplete="off">
+    <div class="total-line">Total: <b id="fTotal">Rs 0</b></div>
+    <button id="btnSave" class="btn-save" aria-label="Save Entry">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+    </button>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script>
@@ -197,11 +361,23 @@ async function fb(path, method, body) {
   return await res.json();
 }
 
+// ---------- SVG icons (JS se banne wale buttons ke liye) ----------
+var IC = {
+  edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/></svg>',
+  tag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>'
+};
+
+// ---------- Units (searchable dropdown ke liye) ----------
+var UNITS = ['kg', 'gram', 'bag', 'cotton', 'bori', 'litre', 'ml', 'piece', 'dozen', 'packet', 'carton', 'ton'];
+
 // ---------- State (phone memory mein sirf kaam ke liye; asal data Firebase mein hai) ----------
 var items = [];    // [{key, name, createdAt}]
 var entries = [];  // [{key, item, unit, qty, rate, total, date, note, createdAt}]
 var editingKey = null;   // jis entry ko edit kar rahe hon
-var currentSearch = '';  // search tab mein is waqt kis item ka record dikh raha hai
+var currentSearch = '';  // search mein is waqt kis item ka record dikh raha hai
+var displayedList = [];  // is waqt table mein dikh rahi list (PDF isi ki banti hai)
+var loadedOnce = false;  // pehli dafa data aa gaya ya nahi (skeleton ke liye)
 
 // ---------- Chhote helpers ----------
 function $(id){ return document.getElementById(id); }
@@ -214,8 +390,10 @@ function fmtDate(d){ // YYYY-MM-DD -> DD-MM-YYYY
 }
 function todayStr(){ return new Date().toISOString().slice(0, 10); }
 function toast(msg){
-  var t = $('toast'); t.textContent = msg; t.style.display = 'block';
-  clearTimeout(t._h); t._h = setTimeout(function(){ t.style.display = 'none'; }, 2600);
+  var t = $('toast'); t.textContent = msg;
+  t.classList.remove('show'); void t.offsetWidth; // animation dobara chalane ke liye
+  t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove('show'); }, 2600);
 }
 function setStatus(msg, isErr){
   var s = $('status'); s.textContent = msg; s.className = 'status' + (isErr ? ' err' : '');
@@ -227,9 +405,19 @@ function findItemKey(name){
   var f = items.find(function(i){ return i.name.toLowerCase() === low; });
   return f ? f.key : null;
 }
+function skeletonHtml(n){
+  var h = '';
+  for (var i = 0; i < n; i++) h += '<div class="sk sk-row"></div>';
+  return h;
+}
 
-// ---------- Data load ----------
+// ---------- Data load (pehle skeleton dikhao, phir asal data) ----------
+function showSkeleton(){
+  $('ledgerTable').innerHTML = skeletonHtml(5);
+  $('itemList').innerHTML = skeletonHtml(3);
+}
 async function loadAll(){
+  if (!loadedOnce) showSkeleton();
   try {
     var data = await Promise.all([ fb('/items'), fb('/entries') ]);
     var it = data[0] || {}, en = data[1] || {};
@@ -237,26 +425,34 @@ async function loadAll(){
       .sort(function(a, b){ return String(a.name).localeCompare(String(b.name)); });
     entries = Object.keys(en).map(function(k){ return Object.assign({key: k}, en[k]); })
       .sort(function(a, b){ return String(b.date).localeCompare(String(a.date)) || (b.createdAt - a.createdAt); });
+    loadedOnce = true;
     setStatus('Firebase se connected — ' + items.length + ' items, ' + entries.length + ' entries');
-    renderItems(); renderLedger();
-    if (currentSearch) renderSearch(currentSearch);
+    renderItems(); renderView();
   } catch (e) {
-    setStatus('Firebase se connect nahi ho saka — internet check karo aur page refresh karo.', true);
+    loadedOnce = true;
+    setStatus('Firebase se connect nahi ho saka — internet check karo aur refresh karo.', true);
+    renderItems(); renderView();
   }
 }
+$('btnRefresh').addEventListener('click', function(){ loadAll(); toast('Refresh ho raha hai...'); });
 
-// ---------- Tabs ----------
-document.querySelectorAll('.tab').forEach(function(btn){
-  btn.addEventListener('click', function(){ showTab(btn.dataset.tab); });
+// ---------- Pages (bottom nav: 1 Search | + FAB | 3 Add Name) ----------
+document.querySelectorAll('.nav-btn').forEach(function(btn){
+  btn.addEventListener('click', function(){ showPage(btn.dataset.page); });
 });
-function showTab(name){
-  document.querySelectorAll('.tab').forEach(function(b){ b.classList.toggle('active', b.dataset.tab === name); });
-  document.querySelectorAll('.tabpage').forEach(function(p){ p.style.display = (p.id === 'tab-' + name) ? '' : 'none'; });
-  if (name === 'ledger') renderLedger();
+function showPage(name){
+  document.querySelectorAll('.nav-btn').forEach(function(b){ b.classList.toggle('active', b.dataset.page === name); });
+  document.querySelectorAll('.page').forEach(function(p){
+    var on = (p.id === 'page-' + name);
+    p.classList.toggle('active', on);
+    if (on){ p.style.animation = 'none'; void p.offsetWidth; p.style.animation = ''; } // transition dobara chalao
+  });
   if (name === 'items') renderItems();
+  if (name === 'search') renderView();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-// ---------- ITEMS TAB ----------
+// ---------- ITEMS PAGE (Add Name, position 3) ----------
 $('btnAddItem').addEventListener('click', async function(){
   var name = normName($('itemName').value);
   if (!name){ toast('Pehle item ka naam likho'); return; }
@@ -273,12 +469,13 @@ $('itemName').addEventListener('keydown', function(e){ if (e.key === 'Enter') $(
 function renderItems(){
   $('itemCount').textContent = items.length;
   var box = $('itemList');
+  if (!loadedOnce){ box.innerHTML = skeletonHtml(3); return; }
   if (!items.length){ box.innerHTML = '<div class="empty">Abhi koi item save nahi hai.</div>'; return; }
   box.innerHTML = items.map(function(it){
     var n = entries.filter(function(e){ return e.item.toLowerCase() === it.name.toLowerCase(); }).length;
     return '<div class="item-row"><div><div class="nm">' + esc(it.name) + '</div>' +
       '<div class="ct">' + n + ' entries</div></div>' +
-      '<button class="btn-small btn-del" onclick="deleteItem(\'' + it.key + '\', \'' + esc(it.name) + '\')">Delete</button></div>';
+      '<button class="icon-btn danger" aria-label="Delete" onclick="deleteItem(\'' + it.key + '\', \'' + esc(it.name) + '\')">' + IC.trash + '</button></div>';
   }).join('');
 }
 async function deleteItem(key, name){
@@ -320,22 +517,56 @@ function attachAutocomplete(input, sugBox, onPick){
   });
 }
 attachAutocomplete($('fItem'), $('fItemSug'));
-attachAutocomplete($('sQuery'), $('sSug'), function(name){ renderSearch(name); });
+attachAutocomplete($('sQuery'), $('sSug'), function(name){ renderView(); });
 
-// ---------- ENTRY TAB ----------
-$('fUnit').addEventListener('change', function(){
-  $('unitOtherWrap').style.display = ($('fUnit').value === 'other') ? '' : 'none';
-});
+// ---------- Unit combobox (type karo, list filter ho — "k" likho to kg) ----------
+function attachUnitCombobox(input, sugBox){
+  function close(){ sugBox.style.display = 'none'; }
+  function render(){
+    var q = normName(input.value).toLowerCase();
+    var matches = UNITS.filter(function(u){ return u.toLowerCase().indexOf(q) !== -1; });
+    if (!matches.length){ close(); return; }
+    sugBox.innerHTML = matches.map(function(u){
+      return '<div data-v="' + esc(u) + '"><span class="u-ic">' + IC.tag + '</span>' + esc(u) + '</div>';
+    }).join('');
+    sugBox.style.display = 'block';
+  }
+  input.addEventListener('focus', render);      // focus par list khul jaye
+  input.addEventListener('input', render);      // har keystroke par filter ho
+  input.addEventListener('blur', function(){ setTimeout(close, 180); });
+  sugBox.addEventListener('mousedown', function(e){
+    var row = e.target.closest('div'); if (!row) return;
+    input.value = row.dataset.v; close();
+    input.focus();
+  });
+}
+attachUnitCombobox($('fUnit'), $('fUnitSug'));
+function getUnit(){
+  var u = normName($('fUnit').value);
+  return u || 'kg'; // khali ho to kg; list se bahar ki value bhi custom unit ban jati hai
+}
+
+// ---------- Entry bottom sheet (FAB se khulta hai) ----------
+function openSheet(){
+  $('sheetOverlay').classList.add('open');
+  $('entrySheet').classList.add('open');
+  setTimeout(function(){ $('fItem').focus(); }, 340);
+}
+function closeSheet(){
+  $('sheetOverlay').classList.remove('open');
+  $('entrySheet').classList.remove('open');
+}
+$('btnFab').addEventListener('click', function(){ resetForm(); openSheet(); });
+$('btnCloseSheet').addEventListener('click', function(){ closeSheet(); resetForm(); });
+$('sheetOverlay').addEventListener('click', function(){ closeSheet(); resetForm(); });
+
+// ---------- Entry form (sheet ke andar) ----------
 function calcTotal(){
   var q = parseFloat($('fQty').value) || 0, r = parseFloat($('fRate').value) || 0;
   $('fTotal').textContent = 'Rs ' + fmt(q * r);
 }
 $('fQty').addEventListener('input', calcTotal);
 $('fRate').addEventListener('input', calcTotal);
-function getUnit(){
-  if ($('fUnit').value === 'other') return normName($('fUnitOther').value) || 'other';
-  return $('fUnit').value;
-}
 $('btnSave').addEventListener('click', async function(){
   var item = normName($('fItem').value);
   var qty = parseFloat($('fQty').value), rate = parseFloat($('fRate').value);
@@ -355,17 +586,14 @@ $('btnSave').addEventListener('click', async function(){
       if (!findItemKey(item)) await fb('/items', 'POST', { name: item, createdAt: Date.now() });
       toast('Entry save ho gayi');
     }
-    resetForm();
+    closeSheet(); resetForm();
     await loadAll();
   } catch (e) { toast('Save nahi ho saka: ' + e.message); }
 });
-$('btnCancelEdit').addEventListener('click', function(){ resetForm(); });
 function resetForm(){
   editingKey = null;
   $('formTitle').textContent = 'Nayi Entry Add Karo';
-  $('btnSave').textContent = 'Add Karo';
-  $('btnCancelEdit').style.display = 'none';
-  $('fItem').value = ''; $('fQty').value = ''; $('fRate').value = '';
+  $('fItem').value = ''; $('fUnit').value = ''; $('fQty').value = ''; $('fRate').value = '';
   $('fNote').value = ''; $('fDate').value = todayStr(); calcTotal();
 }
 function editEntry(key){
@@ -373,17 +601,12 @@ function editEntry(key){
   if (!e) return;
   editingKey = key;
   $('formTitle').textContent = 'Entry Edit Karo — ' + e.item;
-  $('btnSave').textContent = 'Update Karo';
-  $('btnCancelEdit').style.display = '';
   $('fItem').value = e.item;
-  var std = ['kg','pack','cotton','bori','litre','piece'];
-  if (std.indexOf(e.unit) !== -1){ $('fUnit').value = e.unit; $('unitOtherWrap').style.display = 'none'; }
-  else { $('fUnit').value = 'other'; $('unitOtherWrap').style.display = ''; $('fUnitOther').value = e.unit; }
+  $('fUnit').value = e.unit;
   $('fQty').value = e.qty; $('fRate').value = e.rate;
   $('fDate').value = e.date; $('fNote').value = e.note || '';
   calcTotal();
-  showTab('entry');
-  window.scrollTo(0, 0);
+  openSheet();
 }
 async function deleteEntry(key, label){
   if (!confirm('Ye entry delete karni hai?\n' + label)) return;
@@ -400,8 +623,8 @@ function tableHtml(list){
     return '<tr><td>' + fmtDate(e.date) + '</td><td>' + esc(e.item) + '</td><td>' + esc(e.unit) + '</td>' +
       '<td class="num">' + fmt(e.qty) + '</td><td class="num">' + fmt(e.rate) + '</td><td class="num">' + fmt(e.total) + '</td>' +
       '<td><div class="rowbtns">' +
-      '<button class="btn-small btn-edit" onclick="editEntry(\'' + e.key + '\')">Edit</button>' +
-      '<button class="btn-small btn-del" onclick="deleteEntry(\'' + e.key + '\', \'' + esc(e.item + ' — ' + e.date) + '\')">Delete</button>' +
+      '<button class="icon-btn plain" aria-label="Edit" onclick="editEntry(\'' + e.key + '\')">' + IC.edit + '</button>' +
+      '<button class="icon-btn danger" aria-label="Delete" onclick="deleteEntry(\'' + e.key + '\', \'' + esc(e.item + ' — ' + e.date) + '\')">' + IC.trash + '</button>' +
       '</div></td></tr>';
   }).join('');
   return '<table><thead><tr><th>Date</th><th>Item</th><th>Unit</th><th class="num">Qty</th><th class="num">Rate (Rs)</th><th class="num">Total (Rs)</th><th></th></tr></thead>' +
@@ -409,40 +632,63 @@ function tableHtml(list){
     '<tfoot><tr><td colspan="3">Total</td><td class="num">' + fmt(totQty) + '</td><td></td><td class="num">' + fmt(totSpend) + '</td><td></td></tr></tfoot></table>';
 }
 
-// ---------- SEARCH TAB ----------
-$('btnSearch').addEventListener('click', function(){ renderSearch(normName($('sQuery').value)); });
-$('sQuery').addEventListener('keydown', function(e){ if (e.key === 'Enter') renderSearch(normName($('sQuery').value)); });
-function renderSearch(name){
-  currentSearch = name;
-  var box = $('searchResult'), hint = $('searchHint');
-  if (!name){ box.style.display = 'none'; hint.style.display = ''; return; }
-  var list = entries.filter(function(e){ return e.item.toLowerCase() === name.toLowerCase(); });
-  if (!list.length){
-    box.style.display = 'none'; hint.style.display = '';
-    hint.textContent = '"' + name + '" ka koi record nahi mila — pehle Add Entry se entry add karo.';
+// ---------- SEARCH PAGE (default): khali ho to poora ledger, type karo to us item ka ledger ----------
+// (pehle wala alag Ledger tab ab isi mein hai — khali search = sab kuch)
+var searchTimer = null;
+$('sQuery').addEventListener('input', function(){
+  var has = normName($('sQuery').value).length > 0;
+  $('btnClearSearch').style.display = has ? '' : 'none';
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(renderView, 150); // type karte hi live filter
+});
+$('sQuery').addEventListener('keydown', function(e){ if (e.key === 'Enter') renderView(); });
+$('btnClearSearch').addEventListener('click', function(){
+  $('sQuery').value = ''; $('btnClearSearch').style.display = 'none'; renderView(); $('sQuery').focus();
+});
+function renderView(){
+  var q = normName($('sQuery').value);
+  var box = $('summaryCard'), wrap = $('ledgerTable');
+  if (!loadedOnce){ wrap.innerHTML = skeletonHtml(5); return; }
+  if (!q){
+    // khali search: poora ledger + grand totals
+    currentSearch = ''; displayedList = entries;
+    box.style.display = 'none';
+    $('ledgerTitle').textContent = 'Ledger — Sab Items (' + entries.length + ')';
+    wrap.innerHTML = tableHtml(entries);
     return;
   }
-  hint.style.display = 'none'; box.style.display = '';
-  var qty = 0, spend = 0, rates = [];
-  list.forEach(function(e){ qty += Number(e.qty) || 0; spend += Number(e.total) || 0; rates.push(Number(e.rate) || 0); });
-  var units = [...new Set(list.map(function(e){ return e.unit; }))];
-  $('sumTitle').textContent = 'Summary — ' + name;
-  $('sumQty').textContent = fmt(qty) + ' ' + units.join(', ');
-  $('sumAvg').textContent = 'Rs ' + fmt(qty ? spend / qty : 0) + (units.length > 1 ? ' (mukhtalif units)' : '');
-  $('sumMin').textContent = 'Rs ' + fmt(Math.min.apply(null, rates));
-  $('sumMax').textContent = 'Rs ' + fmt(Math.max.apply(null, rates));
-  $('sumLast').textContent = 'Rs ' + fmt(list[0].rate) + ' (' + fmtDate(list[0].date) + ')';
-  $('sumSpend').textContent = 'Rs ' + fmt(spend);
-  $('searchTableTitle').textContent = 'Record — ' + name + ' (' + list.length + ' entries)';
-  $('searchTable').innerHTML = tableHtml(list);
+  var list = entries.filter(function(e){ return e.item.toLowerCase().indexOf(q.toLowerCase()) !== -1; });
+  displayedList = list;
+  $('ledgerTitle').textContent = 'Record — ' + q + ' (' + list.length + ')';
+  if (!list.length){
+    box.style.display = 'none';
+    wrap.innerHTML = '<div class="empty">"' + esc(q) + '" ka koi record nahi mila — pehle + button se entry add karo.</div>';
+    return;
+  }
+  // sirf aik item match ho to us ka summary dikhao
+  var distinct = [...new Set(list.map(function(e){ return e.item.toLowerCase(); }))];
+  if (distinct.length === 1){
+    var name = list[0].item;
+    currentSearch = name;
+    var qty = 0, spend = 0, rates = [];
+    list.forEach(function(e){ qty += Number(e.qty) || 0; spend += Number(e.total) || 0; rates.push(Number(e.rate) || 0); });
+    var units = [...new Set(list.map(function(e){ return e.unit; }))];
+    $('sumTitle').textContent = 'Summary — ' + name;
+    $('sumQty').textContent = fmt(qty) + ' ' + units.join(', ');
+    $('sumAvg').textContent = 'Rs ' + fmt(qty ? spend / qty : 0) + (units.length > 1 ? ' (mukhtalif units)' : '');
+    $('sumMin').textContent = 'Rs ' + fmt(Math.min.apply(null, rates));
+    $('sumMax').textContent = 'Rs ' + fmt(Math.max.apply(null, rates));
+    $('sumLast').textContent = 'Rs ' + fmt(list[0].rate) + ' (' + fmtDate(list[0].date) + ')';
+    $('sumSpend').textContent = 'Rs ' + fmt(spend);
+    box.style.display = '';
+  } else {
+    currentSearch = q;
+    box.style.display = 'none';
+  }
+  wrap.innerHTML = tableHtml(list);
 }
 
-// ---------- LEDGER TAB ----------
-function renderLedger(){
-  $('ledgerTable').innerHTML = tableHtml(entries);
-}
-
-// ---------- PDF ----------
+// ---------- PDF (is waqt dikh rahi list ki) ----------
 function downloadPdf(list, title, fileName){
   if (!list.length){ toast('PDF ke liye koi record nahi hai'); return; }
   var doc = new window.jspdf.jsPDF();
@@ -467,16 +713,17 @@ function downloadPdf(list, title, fileName){
   toast('PDF download ho rahi hai');
 }
 function stamp(){ return todayStr(); }
-$('btnPdfSearch').addEventListener('click', function(){
-  var list = entries.filter(function(e){ return e.item.toLowerCase() === currentSearch.toLowerCase(); });
-  downloadPdf(list, currentSearch, 'Store-Ledger-' + currentSearch.replace(/[^A-Za-z0-9]+/g, '-') + '-' + stamp() + '.pdf');
-});
-$('btnPdfAll').addEventListener('click', function(){
-  downloadPdf(entries, 'Poora Ledger — Sab Items', 'Store-Ledger-' + stamp() + '.pdf');
+$('btnPdf').addEventListener('click', function(){
+  if (currentSearch){
+    downloadPdf(displayedList, currentSearch, 'Store-Ledger-' + currentSearch.replace(/[^A-Za-z0-9]+/g, '-') + '-' + stamp() + '.pdf');
+  } else {
+    downloadPdf(entries, 'Poora Ledger — Sab Items', 'Store-Ledger-' + stamp() + '.pdf');
+  }
 });
 
 // ---------- Start ----------
 $('fDate').value = todayStr();
+showSkeleton();
 loadAll();
 </script>
 </body>
