@@ -1,6 +1,6 @@
 {
-  "versionCode": 10,
-  "versionName": "1.9",
-  "apkUrl": "https://saleonline.pages.dev/Mera-Khata-Native-v1.9.apk",
-  "notes": "Demo accounts added: the seller can enable Demo Seller and Demo Customer from the C Panel so anyone can try the app with 10 sample customers. Demo customers log in with Shop Code DEMO, their name and password 12345. Demo data never mixes with the real ledger."
+  "versionCode": 11,
+  "versionName": "2.0",
+  "apkUrl": "https://saleonline.pages.dev/Mera-Khata-Native-v2.0.apk",
+  "notes": "Google Drive login error fixed: if the old app's Drive Client ID was saved in this app, it is now cleared automatically so the built-in ID is used. Open Backup and sign in with Google again. Demo accounts, C Panel and all other features unchanged."
 }
