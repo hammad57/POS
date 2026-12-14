@@ -1,6 +1,6 @@
 {
-  "versionCode": 11,
-  "versionName": "2.0",
-  "apkUrl": "https://saleonline.pages.dev/Mera-Khata-Native-v2.0.apk",
-  "notes": "Google Drive login error fixed: if the old app's Drive Client ID was saved in this app, it is now cleared automatically so the built-in ID is used. Open Backup and sign in with Google again. Demo accounts, C Panel and all other features unchanged."
+  "versionCode": 12,
+  "versionName": "2.1",
+  "apkUrl": "https://saleonline.pages.dev/Mera-Khata-Native-v2.1.apk",
+  "notes": "Demo Seller and Demo Customer screens are now clean like the real app \u2014 the big DEMO MODE card is removed (small DEMO badge stays, Exit Demo is in the side menu). Google Drive login fix, demo accounts, C Panel and all other features unchanged."
 }
