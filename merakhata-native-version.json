@@ -1,6 +1,6 @@
 {
-  "versionCode": 6,
-  "versionName": "1.5",
-  "apkUrl": "https://saleonline.pages.dev/Mera-Khata-Native-v1.5.apk",
-  "notes": "Professional loading added: a Please wait screen with a spinning circle now shows during login, sync, backup and other online work, so you always know the app is working."
+  "versionCode": 7,
+  "versionName": "1.6",
+  "apkUrl": "https://saleonline.pages.dev/Mera-Khata-Native-v1.6.apk",
+  "notes": "Animated splash screen when the app opens. Forgot password and Forgot email now have their own lines on the login page, each opening its own popup — Forgot email also reminds you of the email last used on this phone."
 }
