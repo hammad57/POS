@@ -1,6 +1,6 @@
 {
-  "versionCode": 4,
-  "versionName": "1.3",
-  "apkUrl": "https://saleonline.pages.dev/Mera-Khata-Native-v1.3.apk",
-  "notes": "Fingerprint login added — log in with your fingerprint, no need to type the password. Update check added so everyone sees new versions."
+  "versionCode": 5,
+  "versionName": "1.4",
+  "apkUrl": "https://saleonline.pages.dev/Mera-Khata-Native-v1.4.apk",
+  "notes": "Form fix: if a field is wrong or missing, the form now stays open with your entries safe and the error shown inside the form — no need to type everything again."
 }
