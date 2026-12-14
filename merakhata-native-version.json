@@ -1,6 +1,6 @@
 {
-  "versionCode": 7,
-  "versionName": "1.6",
-  "apkUrl": "https://saleonline.pages.dev/Mera-Khata-Native-v1.6.apk",
-  "notes": "Animated splash screen when the app opens. Forgot password and Forgot email now have their own lines on the login page, each opening its own popup — Forgot email also reminds you of the email last used on this phone."
+  "versionCode": 8,
+  "versionName": "1.7",
+  "apkUrl": "https://saleonline.pages.dev/Mera-Khata-Native-v1.7.apk",
+  "notes": "Professional Please wait loading card fixed. New protected C Panel in the side menu: change your Shop Code, Load Data manually, and create, modify, enable or disable customer logins. The data-moved dialog no longer appears on every login."
 }
