@@ -1,6 +1,6 @@
 {
-  "versionCode": 5,
-  "versionName": "1.4",
-  "apkUrl": "https://saleonline.pages.dev/Mera-Khata-Native-v1.4.apk",
-  "notes": "Form fix: if a field is wrong or missing, the form now stays open with your entries safe and the error shown inside the form — no need to type everything again."
+  "versionCode": 6,
+  "versionName": "1.5",
+  "apkUrl": "https://saleonline.pages.dev/Mera-Khata-Native-v1.5.apk",
+  "notes": "Professional loading added: a Please wait screen with a spinning circle now shows during login, sync, backup and other online work, so you always know the app is working."
 }
