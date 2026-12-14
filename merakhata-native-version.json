@@ -1,6 +1,1 @@
-{
-  "versionCode": 12,
-  "versionName": "2.1",
-  "apkUrl": "https://saleonline.pages.dev/Mera-Khata-Native-v2.1.apk",
-  "notes": "Demo Seller and Demo Customer screens are now clean like the real app \u2014 the big DEMO MODE card is removed (small DEMO badge stays, Exit Demo is in the side menu). Google Drive login fix, demo accounts, C Panel and all other features unchanged."
-}
+{"apkUrl":"https://saleonline.pages.dev/Mera-Khata-Native-v2.2.apk","notes":"Create New Account now opens an animated popup with its own form. Every account's ledger is fully separate: a new account starts empty and the owner's real data only ever syncs to the owner's own account.","versionCode":13,"versionName":"2.2"}
