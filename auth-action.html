@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Udhaar Book — Account</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: linear-gradient(160deg, #0b5d3b 0%, #084a2f 55%, #063d27 100%);
+    min-height: 100vh; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; padding: 24px 16px;
+    color: #1c2b23;
+  }
+  .card {
+    background: #ffffff; width: 100%; max-width: 420px;
+    border-radius: 20px; padding: 32px 26px 26px;
+    box-shadow: 0 18px 44px rgba(0,0,0,.35);
+    text-align: center;
+  }
+  .logo { width: 84px; height: 84px; margin: 0 auto 10px; display: block; }
+  h1 { font-size: 24px; color: #0b5d3b; letter-spacing: .2px; }
+  .sub { font-size: 13.5px; color: #5c6f64; margin-top: 4px; }
+  h2 { font-size: 19px; margin: 22px 0 6px; color: #1c2b23; }
+  p.body { font-size: 14.5px; line-height: 1.55; color: #37423c; margin-top: 6px; }
+  .email { font-weight: 700; color: #0b5d3b; word-break: break-all; }
+  .field { position: relative; margin-top: 14px; text-align: left; }
+  .field label { display: block; font-size: 13px; font-weight: 600; color: #37423c; margin-bottom: 6px; }
+  .field input {
+    width: 100%; padding: 13px 46px 13px 14px; font-size: 16px;
+    border: 1.5px solid #cfe3d6; border-radius: 12px; background: #f2f8f4;
+    outline: none; color: #1c2b23;
+  }
+  .field input:focus { border-color: #0e7a4a; background: #ffffff; }
+  .field input.bad { border-color: #d32f2f; background: #fdecea; }
+  .eye {
+    position: absolute; right: 6px; bottom: 6px; width: 38px; height: 38px;
+    border: none; background: transparent; cursor: pointer; padding: 7px;
+    color: #5c6f64;
+  }
+  .eye svg { width: 100%; height: 100%; display: block; }
+  .err {
+    display: none; margin-top: 14px; padding: 11px 13px; border-radius: 12px;
+    background: #fdecea; color: #b71c1c; font-size: 14px; font-weight: 600;
+    line-height: 1.45; text-align: left;
+  }
+  .btn {
+    display: block; width: 100%; margin-top: 18px; padding: 15px;
+    border: none; border-radius: 14px; cursor: pointer;
+    background: #0b5d3b; color: #fff; font-size: 16.5px; font-weight: 700;
+  }
+  .btn:active { background: #084a2f; }
+  .btn:disabled { background: #9db8a9; cursor: default; }
+  .spinner {
+    width: 46px; height: 46px; margin: 26px auto 6px; border-radius: 50%;
+    border: 5px solid #dcefe2; border-top-color: #0b5d3b;
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .bigicon { width: 72px; height: 72px; margin: 18px auto 2px; display: block; }
+  .hidden { display: none !important; }
+  .foot { margin-top: 20px; text-align: center; color: #cdeedb; font-size: 13px; line-height: 1.6; }
+  .foot b { color: #ffffff; }
+</style>
+</head>
+<body>
+  <main class="card">
+    <!-- Udhaar Book logo: open khata book, red up / green down arrows, gold PKR coin -->
+    <svg class="logo" viewBox="0 0 120 120" role="img" aria-label="Udhaar Book logo">
+      <rect x="2" y="2" width="116" height="116" rx="26" fill="#0b5d3b"/>
+      <rect x="2" y="2" width="116" height="116" rx="26" fill="none" stroke="#0e7a4a" stroke-width="2"/>
+      <path d="M60 34 C50 27 36 26 26 29 L26 86 C36 83 50 84 60 91 C70 84 84 83 94 86 L94 29 C84 26 70 27 60 34 Z"
+            fill="#ffffff" stroke="#d9a521" stroke-width="3" stroke-linejoin="round"/>
+      <line x1="60" y1="34" x2="60" y2="91" stroke="#cfe3d6" stroke-width="2.5"/>
+      <g stroke="#b9cec0" stroke-width="2.4" stroke-linecap="round">
+        <line x1="33" y1="62" x2="53" y2="60"/><line x1="33" y1="71" x2="53" y2="69"/><line x1="33" y1="80" x2="48" y2="78"/>
+        <line x1="67" y1="60" x2="87" y2="62"/><line x1="67" y1="69" x2="87" y2="71"/><line x1="72" y1="78" x2="87" y2="80"/>
+      </g>
+      <path d="M43 52 L43 40 M37 46 L43 39 L49 46" fill="none" stroke="#d32f2f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M77 39 L77 51 M71 45 L77 52 L83 45" fill="none" stroke="#0e7a4a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="90" cy="92" r="17" fill="#f4c542" stroke="#d9a521" stroke-width="2.5"/>
+      <text x="90" y="97" text-anchor="middle" font-family="Arial, sans-serif" font-size="11.5" font-weight="bold" fill="#7a5b00">PKR</text>
+      <line x1="38" y1="108" x2="82" y2="108" stroke="#f4c542" stroke-width="3.5" stroke-linecap="round"/>
+    </svg>
+    <h1>Udhaar Book</h1>
+    <div class="sub">Your Digital Khata Book</div>
+
+    <!-- loading -->
+    <section id="state-loading">
+      <div class="spinner"></div>
+      <p class="body" id="loading-text">Please wait…</p>
+    </section>
+
+    <!-- reset password form -->
+    <section id="state-reset" class="hidden">
+      <h2>Reset your password</h2>
+      <p class="body">Set a new password for<br><span class="email" id="reset-email"></span></p>
+      <form id="reset-form" novalidate>
+        <div class="field">
+          <label for="pw1">New Password</label>
+          <input id="pw1" type="password" autocomplete="new-password" placeholder="At least 6 characters">
+          <button type="button" class="eye" data-eye="pw1" aria-label="Show or hide password"></button>
+        </div>
+        <div class="field">
+          <label for="pw2">Confirm Password</label>
+          <input id="pw2" type="password" autocomplete="new-password" placeholder="Type the same password again">
+          <button type="button" class="eye" data-eye="pw2" aria-label="Show or hide password"></button>
+        </div>
+        <div class="err" id="reset-err"></div>
+        <button class="btn" id="reset-btn" type="submit">Change Password</button>
+      </form>
+    </section>
+
+    <!-- success -->
+    <section id="state-success" class="hidden">
+      <svg class="bigicon" viewBox="0 0 72 72" aria-hidden="true">
+        <circle cx="36" cy="36" r="33" fill="#e6f4ea"/>
+        <path d="M22 37 L32 47 L51 26" fill="none" stroke="#0b5d3b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <h2 id="success-title">Done</h2>
+      <p class="body" id="success-body"></p>
+    </section>
+
+    <!-- error -->
+    <section id="state-error" class="hidden">
+      <svg class="bigicon" viewBox="0 0 72 72" aria-hidden="true">
+        <circle cx="36" cy="36" r="33" fill="#fdecea"/>
+        <path d="M36 20 L36 42" stroke="#d32f2f" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="36" cy="52" r="3.6" fill="#d32f2f"/>
+      </svg>
+      <h2 id="error-title">This link is not valid</h2>
+      <p class="body" id="error-body"></p>
+    </section>
+  </main>
+  <div class="foot">
+    For Udhaar Book &amp; Mera Khata accounts<br>
+    <b>Nadan Official</b>
+  </div>
+
+<script>
+"use strict";
+/* Firebase Auth custom action handler — same project as the apps
+   (earn-platform-76c26). The web API key is a client identifier. */
+var DEFAULT_API_KEY = "AIzaSyCtye3i1vAb1JplxDP-HxTNnmlXWE9onOo";
+var AUTH_BASE = "https://identitytoolkit.googleapis.com/v1/";
+
+function friendlyError(code) {
+  code = String(code || "");
+  if (code.indexOf("EXPIRED_OOB_CODE") >= 0)
+    return "This link has expired. Open the app and request a new link, then use the newest email.";
+  if (code.indexOf("INVALID_OOB_CODE") >= 0)
+    return "This link is invalid or has already been used. Open the app and request a new link, then use the newest email.";
+  if (code.indexOf("WEAK_PASSWORD") >= 0)
+    return "Password is too weak. Use at least 6 characters.";
+  if (code.indexOf("USER_DISABLED") >= 0)
+    return "This account has been disabled. Please contact the shop.";
+  if (code.indexOf("USER_NOT_FOUND") >= 0 || code.indexOf("EMAIL_NOT_FOUND") >= 0)
+    return "No account was found for this link. Open the app and request a new link.";
+  if (code.indexOf("TOO_MANY_ATTEMPTS") >= 0)
+    return "Too many attempts. Please wait a while and try again.";
+  return "Something went wrong. Please check your internet connection and try again.";
+}
+
+function validatePasswords(p1, p2) {
+  if (!p1 || p1.length < 6) return "Password must be at least 6 characters.";
+  if (p1 !== p2) return "Passwords do not match. Type the same password in both boxes.";
+  return "";
+}
+
+function parseParams(search) {
+  var out = {};
+  var q = String(search || "").replace(/^\?/, "");
+  q.split("&").forEach(function (pair) {
+    if (!pair) return;
+    var i = pair.indexOf("=");
+    var k = i >= 0 ? pair.slice(0, i) : pair;
+    var v = i >= 0 ? pair.slice(i + 1) : "";
+    try { out[decodeURIComponent(k)] = decodeURIComponent(v.replace(/\+/g, " ")); }
+    catch (e) { out[k] = v; }
+  });
+  return out;
+}
+
+if (typeof document !== "undefined") {
+  var params = parseParams(window.location.search);
+  var mode = params.mode || "";
+  var oobCode = params.oobCode || "";
+  var apiKey = params.apiKey || DEFAULT_API_KEY;
+
+  function show(id) {
+    ["state-loading", "state-reset", "state-success", "state-error"].forEach(function (s) {
+      document.getElementById(s).classList.toggle("hidden", s !== id);
+    });
+  }
+  function showSuccess(title, body) {
+    document.getElementById("success-title").textContent = title;
+    document.getElementById("success-body").textContent = body;
+    show("state-success");
+  }
+  function showError(title, body) {
+    document.getElementById("error-title").textContent = title;
+    document.getElementById("error-body").textContent = body;
+    show("state-error");
+  }
+  function post(endpoint, body) {
+    return fetch(AUTH_BASE + endpoint + "?key=" + encodeURIComponent(apiKey), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (data) {
+        if (!r.ok) {
+          var msg = data && data.error && data.error.message ? data.error.message : ("HTTP " + r.status);
+          throw new Error(msg);
+        }
+        return data;
+      });
+    });
+  }
+
+  var EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.9A9.8 9.8 0 0 1 12 5.5c6.5 0 10 6.5 10 6.5a17.6 17.6 0 0 1-3 3.7M6.6 6.9A16.9 16.9 0 0 0 2 12s3.5 6.5 10 6.5c1.5 0 2.9-.3 4.1-.9"/></svg>';
+  document.querySelectorAll("[data-eye]").forEach(function (btn) {
+    btn.innerHTML = EYE;
+    btn.addEventListener("click", function () {
+      var input = document.getElementById(btn.getAttribute("data-eye"));
+      var showPw = input.type === "password";
+      input.type = showPw ? "text" : "password";
+      btn.innerHTML = showPw ? EYE_OFF : EYE;
+      input.focus();
+    });
+  });
+
+  if (!oobCode) {
+    showError("This link is not valid",
+      "The link is incomplete. Open the app and request a new link, then tap the link in the newest email.");
+  } else if (mode === "resetPassword") {
+    document.getElementById("loading-text").textContent = "Checking your reset link…";
+    // verify the code first (oobCode only) to learn the account email
+    post("accounts:resetPassword", { oobCode: oobCode }).then(function (data) {
+      document.getElementById("reset-email").textContent = data.email || "";
+      show("state-reset");
+      document.getElementById("pw1").focus();
+    }).catch(function (e) {
+      showError("This reset link is not valid", friendlyError(e.message));
+    });
+
+    document.getElementById("reset-form").addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var pw1 = document.getElementById("pw1");
+      var pw2 = document.getElementById("pw2");
+      var err = document.getElementById("reset-err");
+      var btn = document.getElementById("reset-btn");
+      pw1.classList.remove("bad"); pw2.classList.remove("bad");
+      var problem = validatePasswords(pw1.value, pw2.value);
+      if (problem) {
+        err.textContent = problem;
+        err.style.display = "block";
+        (pw1.value.length < 6 ? pw1 : pw2).classList.add("bad");
+        (pw1.value.length < 6 ? pw1 : pw2).focus();
+        return;
+      }
+      err.style.display = "none";
+      btn.disabled = true;
+      btn.textContent = "Please wait…";
+      post("accounts:resetPassword", { oobCode: oobCode, newPassword: pw1.value })
+        .then(function () {
+          showSuccess("Password changed ✓",
+            "Your new password is saved. Now open the Udhaar Book app and log in with your new password.");
+        })
+        .catch(function (e) {
+          btn.disabled = false;
+          btn.textContent = "Change Password";
+          err.textContent = friendlyError(e.message);
+          err.style.display = "block";
+        });
+    });
+  } else if (mode === "verifyEmail" || mode === "verifyAndChangeEmail") {
+    document.getElementById("loading-text").textContent = "Verifying your email…";
+    post("accounts:update", { oobCode: oobCode }).then(function (data) {
+      showSuccess("Email verified ✓",
+        "Your email" + (data.email ? " (" + data.email + ")" : "") +
+        " is verified. Now open the Udhaar Book app and tap \"I Have Verified\".");
+    }).catch(function (e) {
+      showError("This verification link is not valid", friendlyError(e.message));
+    });
+  } else if (mode === "recoverEmail") {
+    document.getElementById("loading-text").textContent = "Recovering your email…";
+    post("accounts:update", { oobCode: oobCode }).then(function (data) {
+      showSuccess("Email recovered ✓",
+        "Your account email has been restored" + (data.email ? " to " + data.email : "") +
+        ". For safety, open the app and change your password.");
+    }).catch(function (e) {
+      showError("This recovery link is not valid", friendlyError(e.message));
+    });
+  } else {
+    showError("This link is not valid",
+      "This type of link is not supported here. Open the app and request a new link.");
+  }
+}
+</script>
+</body>
+</html>
