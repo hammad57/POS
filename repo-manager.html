@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Repo Manager — Public / Private</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; background: #0b1020; color: #eef1ff;
+         min-height: 100vh; padding: 18px 14px 40px; }
+  .wrap { max-width: 640px; margin: 0 auto; }
+  h1 { font-size: 24px; margin-bottom: 4px; }
+  .sub { color: #9aa3c7; font-size: 14px; margin-bottom: 18px; }
+  .card { background: #151b36; border: 1px solid #26305c; border-radius: 16px;
+          padding: 16px; margin-bottom: 14px; }
+  label { font-size: 13px; color: #9aa3c7; display: block; margin-bottom: 6px; }
+  input[type=password], input[type=text] {
+    width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #2c3766;
+    background: #0e1430; color: #fff; font-size: 15px; margin-bottom: 10px; }
+  button { background: linear-gradient(90deg,#5b6cff,#17c3b2); color: #fff; border: 0;
+           padding: 12px 18px; border-radius: 10px; font-size: 15px; font-weight: 700;
+           cursor: pointer; width: 100%; }
+  button:disabled { opacity: .5; }
+  .steps { font-size: 13.5px; color: #c6cdf2; line-height: 1.65; }
+  .steps b { color: #fff; }
+  .warn { background: #3a2a10; border: 1px solid #8a6414; color: #ffd98a;
+          border-radius: 12px; padding: 12px 14px; font-size: 13.5px; margin-bottom: 14px; }
+  .repo { display: flex; align-items: center; gap: 12px; background: #151b36;
+          border: 1px solid #26305c; border-radius: 14px; padding: 14px 16px;
+          margin-bottom: 10px; }
+  .repo .info { flex: 1; min-width: 0; }
+  .repo .name { font-weight: 700; font-size: 16px; word-break: break-all; }
+  .repo .desc { color: #9aa3c7; font-size: 12.5px; margin-top: 2px;
+                white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .badge { font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 99px;
+           margin-left: 8px; vertical-align: 2px; }
+  .badge.pub { background: #0d3b2e; color: #2ee6a8; }
+  .badge.pri { background: #3d2c07; color: #ffb02e; }
+  .switch { position: relative; width: 58px; height: 32px; flex: none; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; inset: 0; background: #3a4470; border-radius: 99px;
+            transition: .25s; cursor: pointer; }
+  .slider:before { content: ""; position: absolute; width: 24px; height: 24px;
+                   left: 4px; top: 4px; background: #fff; border-radius: 50%;
+                   transition: .25s; }
+  .switch input:checked + .slider { background: #12b981; }
+  .switch input:checked + .slider:before { transform: translateX(26px); }
+  .switch input:disabled + .slider { opacity: .45; cursor: wait; }
+  .lbl { font-size: 11px; color: #9aa3c7; text-align: center; margin-top: 3px; }
+  #status { text-align: center; color: #9aa3c7; font-size: 14px; margin: 14px 0; }
+  #toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+           background: #1d2650; border: 1px solid #3b4a8f; color: #fff;
+           padding: 12px 20px; border-radius: 12px; font-size: 14px; display: none;
+           max-width: 92vw; text-align: center; z-index: 9; }
+  .count { color: #9aa3c7; font-size: 13px; margin: 6px 2px 12px; }
+  a { color: #6ea8ff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🔐 Repo Manager</h1>
+  <div class="sub">Har repo ko switch se Public / Private karein. Switch ON = Public, OFF = Private.</div>
+
+  <div class="warn">⚠️ Apna GitHub token kisi ko na dein. Token sirf is browser mein save hota hai aur seedha GitHub ko jata hai.</div>
+
+  <div class="card" id="tokenCard">
+    <label>GitHub Token (ek dafa lagayein, phir yaad rahega)</label>
+    <input type="password" id="token" placeholder="github_pat_... ya ghp_...">
+    <button id="loadBtn" onclick="loadRepos()">Repos Load Karein</button>
+    <div class="steps" style="margin-top:14px">
+      <b>Token kaisay banayein (sirf ek dafa):</b><br>
+      1. GitHub kholein → <a href="https://github.com/settings/tokens?type=beta" target="_blank">Token banane wala page</a><br>
+      2. <b>Generate new token</b> → naam likhein (maslan Repo Manager)<br>
+      3. <b>Repository access:</b> All repositories select karein<br>
+      4. <b>Permissions → Repository permissions → Administration:</b> Read and write select karein<br>
+      5. <b>Generate token</b> dabayein, token copy karke upar paste kar dein
+    </div>
+  </div>
+
+  <input type="text" id="search" placeholder="🔍 Repo search karein..." style="display:none"
+         oninput="render()">
+  <div class="count" id="count"></div>
+  <div id="status"></div>
+  <div id="list"></div>
+</div>
+<div id="toast"></div>
+
+<script>
+let repos = [];
+const $ = id => document.getElementById(id);
+$('token').value = localStorage.getItem('gh_token') || '';
+
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.style.display = 'block';
+  clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 3200);
+}
+function headers() {
+  return { 'Authorization': 'Bearer ' + $('token').value.trim(),
+           'Accept': 'application/vnd.github+json' };
+}
+async function loadRepos() {
+  const tok = $('token').value.trim();
+  if (!tok) { toast('Pehle token lagayein'); return; }
+  localStorage.setItem('gh_token', tok);
+  $('loadBtn').disabled = true;
+  $('status').textContent = 'Repos load ho rahe hain...';
+  try {
+    let all = [], page = 1;
+    while (true) {
+      const r = await fetch('https://api.github.com/user/repos?per_page=100&affiliation=owner&page=' + page,
+                            { headers: headers() });
+      if (!r.ok) throw new Error(r.status === 401 ? 'Token ghalat hai ya expire ho gaya'
+                                                  : 'GitHub error ' + r.status);
+      const data = await r.json();
+      all = all.concat(data);
+      if (data.length < 100) break;
+      page++;
+    }
+    repos = all.sort((a, b) => a.name.localeCompare(b.name));
+    $('status').textContent = '';
+    $('search').style.display = 'block';
+    render();
+    toast(repos.length + ' repos load ho gaye ✓');
+  } catch (e) {
+    $('status').textContent = '❌ ' + e.message;
+  }
+  $('loadBtn').disabled = false;
+}
+function render() {
+  const q = $('search').value.toLowerCase();
+  const shown = repos.filter(r => r.name.toLowerCase().includes(q));
+  const pub = repos.filter(r => !r.private).length;
+  $('count').textContent = repos.length
+    ? 'Kul ' + repos.length + ' repos  •  Public: ' + pub + '  •  Private: ' + (repos.length - pub)
+    : '';
+  $('list').innerHTML = shown.map(r => `
+    <div class="repo">
+      <div class="info">
+        <div class="name">${r.name}<span class="badge ${r.private ? 'pri' : 'pub'}">${r.private ? 'PRIVATE' : 'PUBLIC'}</span></div>
+        <div class="desc">${r.description || ''}</div>
+      </div>
+      <div>
+        <label class="switch">
+          <input type="checkbox" ${r.private ? '' : 'checked'}
+                 onchange="toggleRepo('${r.full_name}', this)">
+          <span class="slider"></span>
+        </label>
+        <div class="lbl">${r.private ? 'Private' : 'Public'}</div>
+      </div>
+    </div>`).join('');
+}
+async function toggleRepo(fullName, box) {
+  const makePrivate = !box.checked;
+  const repo = repos.find(r => r.full_name === fullName);
+  if (!makePrivate && !confirm(fullName + ' ko PUBLIC kar dein?\nIs ki tamam files sab ko nazar ayengi.')) {
+    box.checked = false; return;
+  }
+  box.disabled = true;
+  try {
+    const r = await fetch('https://api.github.com/repos/' + fullName, {
+      method: 'PATCH', headers: headers(),
+      body: JSON.stringify({ private: makePrivate })
+    });
+    if (!r.ok) {
+      const e = await r.json().catch(() => ({}));
+      throw new Error(e.message || ('GitHub error ' + r.status));
+    }
+    repo.private = makePrivate;
+    toast(fullName + (makePrivate ? ' Private ho gaya 🔒' : ' Public ho gaya 🌍'));
+  } catch (e) {
+    box.checked = !box.checked;
+    toast('❌ ' + e.message + ' — token ki Administration permission check karein');
+  }
+  box.disabled = false;
+  render();
+}
+if ($('token').value) loadRepos();
+</script>
+</body>
+</html>
