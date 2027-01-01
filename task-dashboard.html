@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ur"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hammad Task Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;background:#0b1020;color:#eef2ff}
+header{padding:22px 18px;background:linear-gradient(135deg,#1e1b4b,#0f766e);position:sticky;top:0;z-index:5}
+h1{margin:0;font-size:26px}header p{margin:6px 0 0;color:#c7d2fe}
+main{max-width:1100px;margin:auto;padding:16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.card,.panel{background:#151b33;border:1px solid #2a3358;border-radius:16px;padding:16px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.card b{font-size:32px;display:block}.card span{color:#a5b4fc}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:14px 0}
+canvas{max-height:260px}
+h2{margin:22px 0 10px}
+input,select,textarea{width:100%;padding:11px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff;margin:5px 0}
+button{padding:10px 14px;border:0;border-radius:10px;background:#6366f1;color:#fff;font-weight:700;cursor:pointer}
+button.ghost{background:#26304f}button.danger{background:#dc2626}button.green{background:#059669}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.row button{flex:0 0 auto}
+.task{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#11182e;border:1px solid #26304f;padding:12px;border-radius:12px;margin:8px 0;flex-wrap:wrap}
+.badge{padding:3px 9px;border-radius:999px;font-size:12px;font-weight:800}
+.High{background:#7f1d1d;color:#fecaca}.Medium{background:#713f12;color:#fde68a}.Low{background:#14532d;color:#bbf7d0}
+.meta{color:#94a3b8;font-size:13px}.done{opacity:.65;text-decoration:line-through}
+details{background:#11182e;border:1px solid #26304f;border-radius:12px;padding:12px;margin:8px 0}
+summary{cursor:pointer;font-weight:800;font-size:17px}
+pre{white-space:pre-wrap;background:#0f172a;padding:12px;border-radius:10px;color:#dbeafe;line-height:1.55}
+@media(max-width:600px){h1{font-size:22px}.task{align-items:flex-start;flex-direction:column}}
+</style></head><body>
+<header><h1>📋 Hammad Task Dashboard</h1><p>Rozana kaam, progress aur APK prompts — sab ek jagah. Data isi phone/browser mein save hota hai.</p></header>
+<main>
+<section class="cards">
+<div class="card"><span>Total Tasks</span><b id="cTotal">0</b></div>
+<div class="card"><span>✅ Done</span><b id="cDone">0</b></div>
+<div class="card"><span>⏳ Pending</span><b id="cPending">0</b></div>
+<div class="card"><span>📈 Progress</span><b id="cProgress">0%</b></div>
+</section>
+
+<section class="grid">
+<div class="panel"><h3>Status Graph</h3><canvas id="donut"></canvas></div>
+<div class="panel"><h3>Priority Graph</h3><canvas id="bar"></canvas></div>
+<div class="panel"><h3>Week Progress</h3><canvas id="line"></canvas></div>
+</section>
+
+<h2>➕ Naya Task Add Karo</h2>
+<div class="panel">
+<input id="tTitle" placeholder="Task ka naam likho">
+<div class="row"><select id="tPriority"><option>High</option><option selected>Medium</option><option>Low</option></select>
+<input id="tAssign" placeholder="Assign (Hammad / Muse / Imran)" value="Muse">
+<select id="tStatus"><option>Pending</option><option>In Progress</option><option>Done</option></select></div>
+<button onclick="addTask()">Task Add Karo</button>
+</div>
+
+<h2>🗂️ Tasking Bar</h2>
+<div class="row"><input id="search" placeholder="🔍 Task search karo" oninput="render()"><select id="filter" onchange="render()"><option value="">Sab Status</option><option>Pending</option><option>In Progress</option><option>Done</option></select></div>
+<div id="tasks"></div>
+
+<h2>📱 APK Prompts</h2>
+<div class="panel"><h3>Naya APK Prompt Add Karo</h3>
+<input id="aName" placeholder="APK ka naam"><textarea id="aPrompt" rows="4" placeholder="Prompt yahan likho"></textarea>
+<button onclick="addApk()">APK Prompt Add Karo</button></div>
+<div id="apks"></div>
+<p class="meta">Note: Tasks aur prompts localStorage (hd_tasks / hd_apks) mein save hote hain. Browser data clear karne se reset ho sakte hain.</p>
+</main>
+<script>
+const seedTasks=[
+["Rozana subah 8 baje report","High","Muse","Pending"],["Rozana 5 baje voice report (1-2 minute)","High","Muse","Pending"],
+["Rozana 6 baje feedback report (Expense Tracker + Media Player)","High","Muse","Pending"],
+["Rozana 6 baje tareekhi videos 3 portrait + 1 landscape, HD link","High","Muse","Pending"],
+["Media Player v1.15 live karna / re-test karna","High","Hammad / Imran","Pending"],
+["Fun Twister Facebook posts (rozana 2)","Medium","Muse","Pending"],
+["Mera Khata test karna","High","Hammad","Pending"],["Asan Sawari test karna","Medium","Hammad","Pending"],
+["Tareekh Ka Safar YouTube channel setting (profile/banner)","Medium","Muse","Pending"],
+["Areesha Jabeen Facebook connect karna","Medium","Hammad / Muse","Pending"],
+["Petrol Rs300 ya kam ho to alert","Low","Muse","Pending"],
+["Expense Tracker 12 testers / 14 din mukammal karna","High","Hammad","In Progress"],
+["Media Player testers 12 mukammal karna","High","Hammad / Imran","In Progress"]
+].map((x,i)=>({id:Date.now()+i,title:x[0],priority:x[1],assign:x[2],status:x[3]}));
+const P=(n,f)=>`APK Prompt — ${n}\nAndroid ki latest version (targetSdk 36) par professional APK banao. ${f}\nRules: UI saaf, modern aur mobile-friendly ho; koi text cut/overlap na ho; vector icons use karo (emoji nahi); loader aur menus mukammal nazar aayen; pehle khud test/check karke final ready APK do, download link sab se upar do.`;
+const seedApks=[
+["Mera Khata","Shop credit (udhar/wasooli) ledger app, English UI, login nahi. Customer, udhar, wasooli, balance, backup/sync aur update-available feature. Password masked, Show/Hide nahi."],
+["Media Player Pro","Audio + video player. 8 audio-player themes (AURA HUD default), Theme Change button hamesha nazar aaye, video par one-touch bottom buttons 3 second, background-music button active=blue, off=white."],
+["Asan Sawari","Sawari/ride booking style asan app — safar book karna, driver/ride details aur simple saaf flow."],
+["POS Hub","Point of Sale hub — 49 pages, 6 categories, search, menus, loader, native home screen. Har inner link kaam kare."],
+["WhatsApp Auto Reply","Keyword par auto-reply, Notification Access ke zariye. Keywords add/edit/delete, reply on/off."],
+["E-Challan Checker","Gaari number se e-challan check karna, saaf result, Pakistan ke liye."],
+["Bill Checker Pakistan","Bijli/gas bill reference number se check karna, Pakistan ke tamam mashhoor bill types."],
+["Camera Live View","V380 camera local RTSP live view. Cloud proprietary hai, is liye sirf local network par connect."],
+["Carrom King","Carrom game — coins, striker, smooth gameplay, score aur jeet/haar ka saaf system."]
+].map((x,i)=>({id:Date.now()+100+i,name:x[0],prompt:P(x[0],x[1])}));
+let tasks=JSON.parse(localStorage.getItem('hd_tasks')||'null')||seedTasks;
+let apks=JSON.parse(localStorage.getItem('hd_apks')||'null')||seedApks;
+let charts={};
+function save(){localStorage.setItem('hd_tasks',JSON.stringify(tasks));localStorage.setItem('hd_apks',JSON.stringify(apks))}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){
+ save();
+ const done=tasks.filter(t=>t.status==='Done').length,total=tasks.length;
+ cTotal.textContent=total;cDone.textContent=done;cPending.textContent=total-done;
+ cProgress.textContent=(total?Math.round(done/total*100):0)+'%';
+ const q=(search.value||'').toLowerCase(),f=filter.value;
+ tasksEl=document.getElementById('tasks');
+ tasksEl.innerHTML=tasks.filter(t=>(!f||t.status===f)&&t.title.toLowerCase().includes(q)).map(t=>`
+ <div class="task"><div style="flex:1;min-width:220px"><b class="${t.status==='Done'?'done':''}">${esc(t.title)}</b>
+ <div class="meta">Assign: ${esc(t.assign||'-')}</div></div>
+ <span class="badge ${t.priority}">${t.priority}</span>
+ <select style="width:auto" onchange="setStatus(${t.id},this.value)">
+ ${['Pending','In Progress','Done'].map(s=>`<option ${s===t.status?'selected':''}>${s}</option>`).join('')}</select>
+ <button class="ghost" onclick="editTask(${t.id})">✏️ Edit</button>
+ <button class="danger" onclick="delTask(${t.id})">🗑️ Delete</button></div>`).join('')||'<p class="meta">Koi task nahi mila.</p>';
+ document.getElementById('apks').innerHTML=apks.map(a=>`
+ <details><summary>📱 ${esc(a.name)}</summary><pre>${esc(a.prompt)}</pre>
+ <div class="row"><button class="green" onclick="copyApk(${a.id})">📋 Copy</button>
+ <button onclick="shareApk(${a.id})">↗️ Share</button>
+ <button class="ghost" onclick="editApk(${a.id})">✏️ Edit</button>
+ <button class="danger" onclick="delApk(${a.id})">🗑️ Delete</button></div></details>`).join('');
+ draw();
+}
+function draw(){
+ if(typeof Chart==='undefined')return;
+ Object.values(charts).forEach(c=>c.destroy());charts={};
+ const st=s=>tasks.filter(t=>t.status===s).length, pr=p=>tasks.filter(t=>t.priority===p).length;
+ const opt={plugins:{legend:{labels:{color:'#e2e8f0'}}},scales:{x:{ticks:{color:'#cbd5e1'},grid:{color:'#26304f'}},y:{ticks:{color:'#cbd5e1'},grid:{color:'#26304f'}}}};
+ charts.d=new Chart(donut,{type:'doughnut',data:{labels:['Pending','In Progress','Done'],datasets:[{data:[st('Pending'),st('In Progress'),st('Done')],backgroundColor:['#f59e0b','#6366f1','#10b981']}]},options:{plugins:opt.plugins}});
+ charts.b=new Chart(bar,{type:'bar',data:{labels:['High','Medium','Low'],datasets:[{label:'Tasks',data:[pr('High'),pr('Medium'),pr('Low')],backgroundColor:['#ef4444','#f59e0b','#22c55e']}]},options:opt});
+ const done=tasks.filter(t=>t.status==='Done').length;
+ charts.l=new Chart(line,{type:'line',data:{labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],datasets:[{label:'Done Tasks',data:[0,1,2,3,4,5,done],borderColor:'#38bdf8',backgroundColor:'rgba(56,189,248,.2)',fill:true,tension:.35}]},options:opt});
+}
+function addTask(){if(!tTitle.value.trim())return alert('Task ka naam likho');tasks.unshift({id:Date.now(),title:tTitle.value.trim(),priority:tPriority.value,assign:tAssign.value.trim(),status:tStatus.value});tTitle.value='';render()}
+function setStatus(id,v){tasks.find(t=>t.id===id).status=v;render()}
+function editTask(id){const t=tasks.find(x=>x.id===id);const v=prompt('Task edit karo',t.title);if(v){t.title=v;render()}}
+function delTask(id){if(confirm('Task delete kar dun?')){tasks=tasks.filter(t=>t.id!==id);render()}}
+function addApk(){if(!aName.value.trim()||!aPrompt.value.trim())return alert('Naam aur prompt dono likho');apks.unshift({id:Date.now(),name:aName.value.trim(),prompt:aPrompt.value.trim()});aName.value=aPrompt.value='';render()}
+function editApk(id){const a=apks.find(x=>x.id===id);const v=prompt('Prompt edit karo',a.prompt);if(v){a.prompt=v;render()}}
+function delApk(id){if(confirm('APK prompt delete kar dun?')){apks=apks.filter(a=>a.id!==id);render()}}
+async function copyApk(id){const a=apks.find(x=>x.id===id);await navigator.clipboard.writeText(a.prompt);alert('Prompt copy ho gaya ✅')}
+async function shareApk(id){const a=apks.find(x=>x.id===id);if(navigator.share){await navigator.share({title:a.name,text:a.prompt})}else{await navigator.clipboard.writeText(a.prompt);alert('Share available nahi, prompt copy ho gaya ✅')}}
+render();
+</script></body></html>
