@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Asan Sawari — Admin Panel</title>
+<style>
+:root{--green:#00c853;--green2:#00e676;--black:#0a0a0a;--card:#141414;--card2:#1c1c1c;--line:#2a2a2a;--text:#fff;--muted:#9e9e9e;--red:#ff5252;--amber:#ffb300;--blue:#40c4ff}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif}
+body{background:var(--black);color:var(--text);min-height:100vh}
+header{position:sticky;top:0;z-index:50;background:rgba(10,10,10,.92);backdrop-filter:blur(10px);border-bottom:2px solid var(--green);padding:14px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--green),#007a33);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:#fff;flex:none}
+header h1{font-size:20px;letter-spacing:.3px}header h1 span{color:var(--green2)}
+header p{color:var(--muted);font-size:12px}
+.live{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--green2);box-shadow:0 0 10px var(--green2);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.35}}
+main{max-width:1200px;margin:0 auto;padding:16px 14px 60px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+.stat{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);border-top:3px solid var(--green);border-radius:16px;padding:16px}
+.stat .n{font-size:28px;font-weight:800}.stat .l{color:var(--muted);font-size:12px;margin-top:4px;text-transform:uppercase;letter-spacing:.6px}
+section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:18px}
+section h2{font-size:17px;margin-bottom:4px}section h2 span{color:var(--green2)}
+.sub{color:var(--muted);font-size:12px;margin-bottom:14px}
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:640px}
+th{text-align:left;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px;padding:9px 8px;border-bottom:1px solid var(--line)}
+td{padding:10px 8px;border-bottom:1px solid #1f1f1f;vertical-align:middle}
+tr:hover td{background:#181818}
+a{color:var(--green2);text-decoration:none;font-weight:600}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;text-transform:capitalize;white-space:nowrap}
+.b-green{background:rgba(0,200,83,.16);color:var(--green2)}.b-red{background:rgba(255,82,82,.15);color:var(--red)}
+.b-amber{background:rgba(255,179,0,.15);color:var(--amber)}.b-blue{background:rgba(64,196,255,.14);color:var(--blue)}
+.b-grey{background:#2a2a2a;color:#ccc}
+button{border:none;cursor:pointer;border-radius:10px;padding:9px 14px;font-size:13px;font-weight:700;transition:.15s}
+button:active{transform:scale(.96)}button:disabled{opacity:.5;cursor:wait}
+.btn-green{background:var(--green);color:#fff}.btn-red{background:#c62828;color:#fff}
+.btn-amber{background:var(--amber);color:#000}.btn-dark{background:#262626;color:#fff;border:1px solid var(--line)}
+.btn-sm{padding:6px 11px;font-size:12px;border-radius:8px;margin:2px 2px 2px 0}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.filters button{background:#222;color:#ccc;border:1px solid var(--line)}
+.filters button.on{background:var(--green);color:#fff;border-color:var(--green)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}header h1{font-size:17px}.stat .n{font-size:23px}}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px;text-transform:uppercase;letter-spacing:.5px}
+input{width:100%;background:#0f0f0f;border:1px solid var(--line);border-radius:10px;color:#fff;padding:12px;font-size:15px;outline:none}
+input:focus{border-color:var(--green)}
+.save{width:100%;margin-top:16px;padding:13px;font-size:15px}
+.empty{color:var(--muted);text-align:center;padding:26px 10px;font-size:14px}
+.ticket{background:var(--card2);border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:12px;padding:13px;margin-bottom:10px;font-size:13px}
+.ticket b{font-size:14px}.ticket .meta{color:var(--muted);font-size:12px;margin-top:4px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);background:var(--green);color:#fff;font-weight:700;padding:13px 22px;border-radius:30px;z-index:99;transition:.3s;box-shadow:0 8px 30px rgba(0,0,0,.6);max-width:92vw;text-align:center;font-size:14px}
+#toast.show{transform:translateX(-50%) translateY(0)}#toast.err{background:#c62828}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.toolbar .sp{flex:1}
+footer{text-align:center;color:#555;font-size:12px;padding:10px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">A</div>
+  <div><h1>Asan <span>Sawari</span> Admin</h1><p>Ride-hailing control panel — live Firebase data</p></div>
+  <div class="live"><span class="dot"></span><span id="liveTxt">Live • auto refresh 10s</span>
+  <button class="btn-dark btn-sm" onclick="loadAll(true)">↻ Refresh</button></div>
+</header>
+
+<main>
+  <div class="stats">
+    <div class="stat"><div class="n" id="sDrivers">–</div><div class="l">Total Drivers</div></div>
+    <div class="stat"><div class="n" id="sOnline">–</div><div class="l">Online Drivers</div></div>
+    <div class="stat"><div class="n" id="sActive">–</div><div class="l">Active Rides</div></div>
+    <div class="stat"><div class="n" id="sDone">–</div><div class="l">Completed Rides</div></div>
+    <div class="stat"><div class="n" id="sFare">–</div><div class="l">Total Fare (Completed)</div></div>
+  </div>
+
+  <section>
+    <h2>🚕 Live <span>Drivers</span></h2><div class="sub">Har 10 second mein auto update hota hai</div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Driver</th><th>Phone</th><th>Vehicle</th><th>Plate</th><th>Rating</th><th>Status</th><th>Location</th><th>Last Seen</th></tr></thead>
+      <tbody id="driversBody"><tr><td colspan="8" class="empty">Loading…</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>✅ Driver <span>Verification</span></h2><div class="sub">Approve / Reject / Suspend — status seedha Firebase mein save hota hai</div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Name</th><th>Phone</th><th>CNIC</th><th>Licence</th><th>Vehicle</th><th>Plate</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody id="profilesBody"><tr><td colspan="8" class="empty">Loading…</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>🧾 <span>Rides</span></h2><div class="sub">Tamam rides ki history</div>
+    <div class="toolbar">
+      <div class="filters" id="rideFilters" style="margin:0">
+        <button data-f="all" class="on">All</button><button data-f="active">Active</button>
+        <button data-f="completed">Completed</button><button data-f="cancelled">Cancelled</button>
+      </div><div class="sp"></div>
+      <button class="btn-green" onclick="exportCSV()">⬇ Export Rides CSV</button>
+    </div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Status</th><th>Passenger</th><th>Driver</th><th>Destination</th><th>Vehicle</th><th>Distance</th><th>Fare</th><th>Payment</th><th>Date</th></tr></thead>
+      <tbody id="ridesBody"><tr><td colspan="9" class="empty">Loading…</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <div class="grid2">
+    <section>
+      <h2>💰 Fare <span>Settings</span></h2><div class="sub">Save karne se app ka fare update ho jayega</div>
+      <label>Base Fare (Rs)</label><input type="number" id="baseFare" min="0" placeholder="e.g. 100">
+      <label>Per KM Rate (Rs)</label><input type="number" id="perKm" min="0" placeholder="e.g. 40">
+      <button class="btn-green save" id="fareBtn" onclick="saveFares()">Save Fare Settings</button>
+    </section>
+    <section>
+      <h2>🎁 Daily Bonus <span>Settings</span></h2><div class="sub">Driver daily target bonus</div>
+      <label>Daily Target (Rides)</label><input type="number" id="bonusTarget" min="0" placeholder="e.g. 10">
+      <label>Bonus Amount (Rs)</label><input type="number" id="bonusAmount" min="0" placeholder="e.g. 500">
+      <button class="btn-green save" id="bonusBtn" onclick="saveBonus()">Save Bonus Settings</button>
+    </section>
+  </div>
+
+  <section>
+    <h2>🎧 Support <span>Tickets</span></h2><div class="sub">Users ki complaints / requests</div>
+    <div id="ticketsBox"><div class="empty">Loading…</div></div>
+  </section>
+</main>
+<footer>Asan Sawari Admin Panel • Data: Firebase Realtime Database</footer>
+<div id="toast"></div>
+
+<script>
+const BASE = "https://earn-platform-76c26-default-rtdb.firebaseio.com/mera_khata/asan_sawari";
+let allRides = [], rideFilter = "all", settingsLoaded = false;
+
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const arr = obj => obj ? Object.keys(obj).map(k => ({id:k, ...(obj[k]||{})})) : [];
+const num = v => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
+
+function toast(msg, err){
+  const t = $("toast"); t.textContent = msg; t.className = err ? "show err" : "show";
+  clearTimeout(t._h); t._h = setTimeout(()=> t.className = "", 3200);
+}
+async function fbGet(path){
+  const r = await fetch(BASE + "/" + path + ".json");
+  if(!r.ok) throw new Error("GET " + path + " → " + r.status);
+  return await r.json();
+}
+async function fbPut(path, data){
+  const r = await fetch(BASE + "/" + path + ".json", {method:"PUT", headers:{"Content-Type":"application/json"}, body:JSON.stringify(data)});
+  if(!r.ok) throw new Error("PUT " + path + " → " + r.status);
+  return await r.json();
+}
+function fmtDate(ts){
+  if(!ts) return "—";
+  let t = num(ts); if(t < 1e12) t *= 1000;
+  const d = new Date(t); if(isNaN(d)) return esc(ts);
+  return d.toLocaleString("en-PK",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
+}
+function ago(ts){
+  if(!ts) return "—";
+  let t = num(ts); if(t < 1e12) t *= 1000;
+  const s = Math.max(0,(Date.now()-t)/1000);
+  if(s < 60) return "just now";
+  if(s < 3600) return Math.floor(s/60) + " min ago";
+  if(s < 86400) return Math.floor(s/3600) + " hr ago";
+  return fmtDate(ts);
+}
+function badge(status){
+  const s = String(status || "unknown").toLowerCase();
+  let c = "b-grey";
+  if(["online","available","approved","completed","paid","active"].includes(s)) c = "b-green";
+  else if(["rejected","suspended","cancelled","canceled","offline"].includes(s)) c = "b-red";
+  else if(["pending","requested","searching"].includes(s)) c = "b-amber";
+  else if(["accepted","arrived","started","ongoing","in_progress","on_trip","picked"].includes(s)) c = "b-blue";
+  return '<span class="badge ' + c + '">' + esc(s.replace(/_/g," ")) + "</span>";
+}
+const isCompleted = r => String(r.status||"").toLowerCase() === "completed";
+const isCancelled = r => ["cancelled","canceled"].includes(String(r.status||"").toLowerCase());
+const isActive = r => !isCompleted(r) && !isCancelled(r);
+
+function renderDrivers(drivers){
+  drivers.sort((a,b)=> num(b.ts) - num(a.ts));
+  $("driversBody").innerHTML = drivers.length ? drivers.map(d => {
+    const loc = (d.lat && d.lng)
+      ? '<a target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + encodeURIComponent(d.lat + "," + d.lng) + '">📍 Map</a>' : "—";
+    const phone = d.phone ? '<a href="tel:' + esc(d.phone) + '">' + esc(d.phone) + "</a>" : "—";
+    return "<tr><td><b>" + esc(d.name || "Driver") + "</b></td><td>" + phone + "</td><td>" + esc(d.vehicle || "—") +
+      "</td><td>" + esc(d.plate || "—") + "</td><td>" + (d.rating ? "⭐ " + esc(d.rating) : "—") +
+      "</td><td>" + badge(d.status) + "</td><td>" + loc + "</td><td>" + ago(d.ts) + "</td></tr>";
+  }).join("") : '<tr><td colspan="8" class="empty">Abhi koi driver online nahi hai</td></tr>';
+}
+
+function renderProfiles(profiles){
+  const order = {pending:0, approved:1, suspended:2, rejected:3};
+  profiles.sort((a,b)=> (order[String(a.status||"pending").toLowerCase()] ?? 9) - (order[String(b.status||"pending").toLowerCase()] ?? 9));
+  $("profilesBody").innerHTML = profiles.length ? profiles.map(p => {
+    const st = String(p.status || "pending").toLowerCase();
+    let btns = "";
+    if(st !== "approved") btns += '<button class="btn-green btn-sm" onclick="setProfileStatus(\'' + esc(p.id) + '\',\'approved\',this)">Approve</button>';
+    if(st !== "rejected") btns += '<button class="btn-red btn-sm" onclick="setProfileStatus(\'' + esc(p.id) + '\',\'rejected\',this)">Reject</button>';
+    if(st !== "suspended") btns += '<button class="btn-amber btn-sm" onclick="setProfileStatus(\'' + esc(p.id) + '\',\'suspended\',this)">Suspend</button>';
+    return "<tr><td><b>" + esc(p.name || "—") + "</b></td><td>" + esc(p.phone || "—") + "</td><td>" + esc(p.cnic || "—") +
+      "</td><td>" + esc(p.licence || p.license || "—") + "</td><td>" + esc(p.vehicle || "—") + "</td><td>" + esc(p.plate || "—") +
+      "</td><td>" + badge(st) + "</td><td>" + btns + "</td></tr>";
+  }).join("") : '<tr><td colspan="8" class="empty">Koi driver profile nahi mili</td></tr>';
+}
+
+async function setProfileStatus(id, status, btn){
+  if(status !== "approved" && !confirm("Driver ko " + status + " karna hai?")) return;
+  btn.disabled = true;
+  try{
+    await fbPut("profiles/" + encodeURIComponent(id) + "/status", status);
+    toast("Driver " + status + " ho gaya ✓");
+    loadAll();
+  }catch(e){ toast("Error: " + e.message, true); btn.disabled = false; }
+}
+
+function renderRides(){
+  let list = allRides.slice().sort((a,b)=> num(b.ts) - num(a.ts));
+  if(rideFilter === "active") list = list.filter(isActive);
+  if(rideFilter === "completed") list = list.filter(isCompleted);
+  if(rideFilter === "cancelled") list = list.filter(isCancelled);
+  $("ridesBody").innerHTML = list.length ? list.map(r =>
+    "<tr><td>" + badge(r.status) + "</td><td><b>" + esc(r.passengerName || r.passenger || "—") + "</b></td><td>" +
+    esc(r.driverName || r.driver || "—") + "</td><td>" + esc(r.dropName || r.destination || r.drop || "—") + "</td><td>" +
+    esc(r.vehicle || "—") + "</td><td>" + (r.km ? esc(r.km) + " km" : "—") + "</td><td><b>Rs " + num(r.fare).toLocaleString() +
+    "</b></td><td>" + esc(r.payment || "Cash") + "</td><td>" + fmtDate(r.ts) + "</td></tr>"
+  ).join("") : '<tr><td colspan="9" class="empty">Is filter mein koi ride nahi hai</td></tr>';
+}
+
+function renderTickets(tickets){
+  tickets.sort((a,b)=> num(b.ts || b.createdAt) - num(a.ts || a.createdAt));
+  $("ticketsBox").innerHTML = tickets.length ? tickets.map(t => {
+    const msg = t.message || t.msg || t.description || t.text || t.issue || "";
+    const who = t.name || t.userName || t.passengerName || t.phone || "User";
+    return '<div class="ticket"><b>' + esc(who) + "</b> " + badge(t.status || "open") +
+      (t.subject || t.title ? "<div><b>" + esc(t.subject || t.title) + "</b></div>" : "") +
+      "<div>" + esc(msg) + '</div><div class="meta">' +
+      [t.phone ? "📞 " + esc(t.phone) : "", fmtDate(t.ts || t.createdAt)].filter(Boolean).join(" • ") + "</div></div>";
+  }).join("") : '<div class="empty">Koi support ticket nahi hai 🎉</div>';
+}
+
+function fillSettings(s){
+  if(!s) return;
+  const f = s.fares || s.fare || {};
+  const b = s.bonus || {};
+  if(document.activeElement !== $("baseFare")) $("baseFare").value = f.baseFare ?? f.base ?? "";
+  if(document.activeElement !== $("perKm")) $("perKm").value = f.perKm ?? f.per_km ?? f.kmRate ?? "";
+  if(document.activeElement !== $("bonusTarget")) $("bonusTarget").value = b.targetRides ?? b.dailyTarget ?? b.target ?? "";
+  if(document.activeElement !== $("bonusAmount")) $("bonusAmount").value = b.bonusAmount ?? b.amount ?? "";
+}
+
+async function saveFares(){
+  const baseFare = num($("baseFare").value), perKm = num($("perKm").value);
+  if(!$("baseFare").value || !$("perKm").value){ toast("Base fare aur per km dono likhen", true); return; }
+  $("fareBtn").disabled = true;
+  try{
+    await fbPut("settings/fares", {baseFare, perKm, base: baseFare, per_km: perKm, updatedAt: Date.now()});
+    toast("Fare settings save ho gayi ✓ Base Rs " + baseFare + " + Rs " + perKm + "/km");
+  }catch(e){ toast("Error: " + e.message, true); }
+  $("fareBtn").disabled = false;
+}
+async function saveBonus(){
+  const targetRides = num($("bonusTarget").value), bonusAmount = num($("bonusAmount").value);
+  if(!$("bonusTarget").value || !$("bonusAmount").value){ toast("Target rides aur bonus amount dono likhen", true); return; }
+  $("bonusBtn").disabled = true;
+  try{
+    await fbPut("settings/bonus", {targetRides, bonusAmount, dailyTarget: targetRides, amount: bonusAmount, updatedAt: Date.now()});
+    toast("Bonus settings save ho gayi ✓ " + targetRides + " rides = Rs " + bonusAmount);
+  }catch(e){ toast("Error: " + e.message, true); }
+  $("bonusBtn").disabled = false;
+}
+
+function exportCSV(){
+  if(!allRides.length){ toast("Export ke liye koi ride nahi hai", true); return; }
+  const head = ["Ride ID","Status","Passenger","Driver","Destination","Vehicle","KM","Fare (Rs)","Payment","Date"];
+  const q = v => '"' + String(v ?? "").replace(/"/g,'""') + '"';
+  const rows = allRides.slice().sort((a,b)=> num(b.ts)-num(a.ts)).map(r =>
+    [r.id, r.status, r.passengerName||"", r.driverName||"", r.dropName||"", r.vehicle||"", r.km||"", num(r.fare), r.payment||"Cash",
+     r.ts ? new Date(num(r.ts) < 1e12 ? num(r.ts)*1000 : num(r.ts)).toISOString() : ""].map(q).join(","));
+  const blob = new Blob(["\ufeff" + head.map(q).join(",") + "\n" + rows.join("\n")], {type:"text/csv;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "asan-sawari-rides-" + new Date().toISOString().slice(0,10) + ".csv";
+  a.click(); URL.revokeObjectURL(a.href);
+  toast("CSV download ho gaya ✓ (" + rows.length + " rides)");
+}
+
+$("rideFilters").addEventListener("click", e => {
+  const b = e.target.closest("button"); if(!b) return;
+  document.querySelectorAll("#rideFilters button").forEach(x => x.classList.remove("on"));
+  b.classList.add("on"); rideFilter = b.dataset.f; renderRides();
+});
+
+async function loadAll(manual){
+  try{
+    const [driversObj, profilesObj, ridesObj, ticketsObj, settings] = await Promise.all([
+      fbGet("drivers"), fbGet("profiles"), fbGet("rides"), fbGet("supportTickets"), fbGet("settings")
+    ]);
+    const drivers = arr(driversObj), profiles = arr(profilesObj), tickets = arr(ticketsObj);
+    allRides = arr(ridesObj);
+
+    $("sDrivers").textContent = Math.max(drivers.length, profiles.length);
+    $("sOnline").textContent = drivers.filter(d => ["online","available","active"].includes(String(d.status||"").toLowerCase())).length;
+    $("sActive").textContent = allRides.filter(isActive).length;
+    $("sDone").textContent = allRides.filter(isCompleted).length;
+    $("sFare").textContent = "Rs " + allRides.filter(isCompleted).reduce((s,r)=> s + num(r.fare), 0).toLocaleString();
+
+    renderDrivers(drivers);
+    renderProfiles(profiles);
+    renderRides();
+    renderTickets(tickets);
+    if(!settingsLoaded || manual){ fillSettings(settings); settingsLoaded = true; }
+    $("liveTxt").textContent = "Live • updated " + new Date().toLocaleTimeString("en-PK",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+    if(manual) toast("Data refresh ho gaya ✓");
+  }catch(e){
+    $("liveTxt").textContent = "Connection error — retrying…";
+    if(manual) toast("Error: " + e.message, true);
+  }
+}
+loadAll();
+setInterval(loadAll, 10000);
+</script>
+</body>
+</html>
